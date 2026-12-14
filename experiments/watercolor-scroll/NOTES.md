@@ -136,3 +136,78 @@ the result in. The scroll's own code will build its picture addresses from
   chapter of the old recipe page (like `/#layers`) can't be redirected: the
   part after `#` never reaches the server. They land on the home page, which
   links to the recipe.
+
+---
+
+## Step b: Setup, smooth scroll and the camera moving through the layers
+
+**Prompt that moved it forward:** "merge it and start step b".
+
+**What we built:**
+- The project: Vite, Three.js, GSAP with ScrollTrigger, and Lenis, its own
+  `package.json` like book-flip.
+- **The art, straight away.** The designer's pictures arrived before this step,
+  so we used them from the start instead of grey placeholder boxes. Originals
+  go in `art-source/` (stored as high-quality WebP: 31 MB of PNG became
+  4.4 MB). `npm run clean-art` makes the web versions in `public/art/`
+  (2.1 MB for all 23) with short names like `2-ship.webp`, and crops each
+  element to its painted part. Several came on a full 1536 x 1024 canvas with
+  the ship in one corner, which makes them very hard to place.
+- **The layout (`src/scenes.js`).** The six scenes sit side by side, left to
+  right, like paintings laid along a table. In each, the background stands
+  furthest away and the elements stand closer, at different distances. Every
+  position is one line of numbers, so moving the Mariner is one edit.
+- **The camera's route.** For each scene there are three stops: arrive a little
+  left and further back, pause, leave a little right and closer. A smooth curve
+  through the stops (Three.js `CatmullRomCurve3`) is the whole "animation".
+  No Blender, no keyframes.
+- **Linger, then drift.** Each pair of stops gets the same amount of scroll.
+  The moves inside a scene are short and the sweeps between scenes are long,
+  so you linger on each painting, then drift quickly to the next. One-line
+  reason: `getPoint` (equal share per stop) instead of `getPointAt` (equal
+  share per metre), which would make every move the same speed.
+- **Smooth scroll on one clock.** Lenis smooths the wheel and trackpad;
+  ScrollTrigger turns the scroll into a number from 0 to 1; both run on GSAP's
+  clock (`gsap.ticker`), and the picture is drawn on that same clock.
+- **A temporary helper** in the bottom left: "Scene 2 of 6: The ice" and a
+  progress line. The poem replaces it in step e.
+- **The website builds it too.** The site's build now also builds this
+  experiment into `/watercolor-scroll/demo/`, and the in-progress page links to
+  it. `vercel.json` didn't change: the extra step is in the site's own build
+  script.
+
+**What we tried and changed:**
+- **Hard-edged backgrounds looked like photos pinned up.** The backgrounds are
+  rectangles. We fade their outer edges into the paper colour, so each scene
+  reads as a wash on a sheet of paper. Step c replaces this smooth fade with
+  the ragged, painted edge.
+- **Long blank pauses between scenes.** With scenes 36 apart, the sweep between
+  them showed a full screen of empty paper for a moment. At 30 apart you always
+  see the edge of the scene you're leaving, a strip of paper, and the next one
+  arriving.
+- **The Mariner stood in front of the church.** Moved the church left, and
+  down onto the water (it was floating in the sky).
+- **Hard rectangular strips.** The glassy water (scene 4), the heat haze
+  (5), the deck (5) and the moonlit ripples (6) have cut-out edges that came out
+  as straight lines. Fading their edges hides it for now.
+
+**Beginner notes:**
+- **See-through pictures must be drawn back to front.** Three.js normally
+  sorts them for you, but by their centre point, which goes wrong for big flat
+  pictures at different depths. We set the order ourselves from each picture's
+  distance (`renderOrder`), and tell see-through pictures not to block what is
+  drawn after them (`depthWrite: false`).
+- **Lenis and ScrollTrigger on different clocks** is the classic cause of
+  jitter: the page and the picture update at slightly different moments. The
+  three lines that fix it are in `src/main.js`, under "Smooth scroll".
+- **Mark pictures as sRGB** (`tex.colorSpace = THREE.SRGBColorSpace`), or
+  Three.js shows them washed out. We set it from the start (a known trap, not
+  one we hit here).
+
+**Art notes for later (from the designer's art README and our checks):**
+- The scene 4, 5 and 6 backgrounds were small contact-sheet crops (about
+  400 x 280) enlarged to 1536 x 1024, and most of their elements are tiny
+  (the albatross is 344 x 249). Up close they look soft. Worth regenerating
+  one by one before the final version; ART-PROMPTS.md will hold the prompts.
+- The scene 6 stars still show the painted checkerboard.
+- The scene 4 ship's reflection has a jagged cut-out edge.

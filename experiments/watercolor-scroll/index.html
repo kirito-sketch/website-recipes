@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Rime of the Ancient Mariner, in watercolour</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1 class="visually-hidden">The Rime of the Ancient Mariner, in watercolour</h1>
+      <canvas id="sea" aria-label="Watercolour paintings of the Ancient Mariner's voyage, moving as you scroll"></canvas>
+      <!-- This tall, empty block is what you scroll. Its height sets how long the journey lasts. -->
+      <div id="journey"></div>
+    </main>
+
+    <!-- Step b helper: shows where you are. Replaced by the poem in step e. -->
+    <div class="hud" aria-live="polite">
+      <p class="hud-scene">Scene 1 of 6: The Mariner</p>
+      <div class="hud-bar"><span></span></div>
+    </div>
+
+    <div class="loading">Laying out the paper…</div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

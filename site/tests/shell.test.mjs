@@ -627,6 +627,17 @@ console.log('home and recipe list');
     assert.equal(await page.locator('.recipe-menu a[aria-current="page"]').getAttribute('href'), '/watercolor-scroll/');
   });
 
+  await check('the watercolour demo opens from it, loads every painting and scrolls to the last scene', async () => {
+    await page.locator('a[href="/watercolor-scroll/demo/"]').click();
+    await page.waitForURL(/watercolor-scroll\/demo/);
+    await page.waitForSelector('.loading.is-done', { timeout: 30000 });
+    const shown = await page.evaluate(() => window.__sea.scene.children.filter((m) => m.visible).length);
+    assert.equal(shown, 23);
+    await page.evaluate(() => window.__sea.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true }));
+    await page.waitForFunction(() => window.__sea.getProgress() > 0.99);
+    assert.match(await page.locator('.hud-scene').textContent(), /Scene 6 of 6/);
+  });
+
   await check('no console errors or missing files (home)', async () => assert.deepEqual(errors, []));
   await context.close();
 }
