@@ -181,3 +181,20 @@ Design: `docs/plans/2026-12-14-instructions-site-design.md`. Step plans live nex
 **Prompt that moved it forward:** "i will be remaking several websites, see how to make them and then create instructions like how i did with the storybook flipbook", then "we need to be able to switch between different websites" and "in the home page we should tell that this is the purpose of the website and show options for websites that are recipes".
 
 The site is now the home of every recipe: `/` explains the purpose and lists the recipes, `/book-flip/` is this recipe, `/book-flip/demo/` the full-screen book, and `/watercolor-scroll/` the next recipe (in progress). A switcher at the top of the side contents moves between recipes. The full log of this change is in `experiments/watercolor-scroll/NOTES.md`, step a, since it was the first step of that tutorial.
+
+## A logo, header and footer, and a gallery look
+
+**Prompt that moved it forward:** "have a good logo, header and footer for this website. if this is a website builder recipes thing and it does not have good designs then its a shame", with awwwards.com as the feel to aim for. I chose the "WR monogram + book" logo idea and the whole site in scope. Awwwards was studied for its feel only (big tight headings, a white gallery of work, black buttons, a dark footer with the name set very large); none of its code, logo or layout is used.
+
+**The logo.** A W and an R from the free font Fraunces (Black weight, SIL Open Font License), pulled tight together, sitting on a drawn open book with a ribbon hanging from it. It's one SVG path in `src/logo.js`, so it takes the colour of the text around it: black in the header, off-white in the footer. `src/assets/favicon.svg` is the same mark for the browser tab. It is the one serif on the site, on purpose: it's a logo, not text.
+
+**What changed**
+- **Header on every page** (`src/chrome.js`, replacing the old switcher): the logo and name, a Recipes menu with a picture of each recipe, How it works, GitHub, and a black "Newest recipe" button. On phones the links go into a Menu panel. Both menus close when you click elsewhere or press Escape. It doesn't stick to the top, so the storybook page's own side contents and phone bar work as before.
+- **Footer on every page:** dark, with one line about the series, links to every recipe, what it's made with, the name set as wide as the screen, and the small print that each recipe studies a website for its effect only.
+- **Home page:** a very large headline; the newest recipe in a big spot with a new 1600 x 1000 picture from the watercolour demo and its facts (inspired by, made with, steps, status); all recipes as a grid of cards, with an empty "coming next" card; and "How it works" as four numbered columns.
+- **Watercolour page:** now a proper cover: big title, the picture, its facts, and buttons to the demo and the paint test.
+- **Colours:** from warm cream to a neutral off-white (`#f5f4f0`), white cards and near-black ink (`#121212`), with the same terracotta accent. The paper grain is gone and shadows are flatter, which is what makes it read as a gallery. The demo panels stay dark.
+
+**Hiccup:** the footer's big name is about 8 times as wide as its font size, so the font size is worked out from the screen width to fill it edge to edge. On a phone it needed a slightly smaller share, or the last letter touched the edge.
+
+**Tests:** the switcher check became header checks (every recipe listed, this one marked, Escape closes it), plus the footer, the featured recipe and its big picture, the phone Menu opening and closing, and the cover page picture.

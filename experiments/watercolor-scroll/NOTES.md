@@ -432,3 +432,24 @@ phones.
 - **"Multiply" for texture over everything:** white leaves things as they are,
   grey darkens. So a mostly white texture adds grain without washing anything
   out.
+
+## Step g: one long scroll, scenes that bleed into each other, mouse parallax
+
+**Prompt that moved it forward:** "the poem verses should be in a single smooth scroll with the images in the background changing as we keep scrolling, and the change also should be like a good fade that is shown on the reference website, with a nice parallax whenever we move the mouse."
+
+**What was wrong with the old version:** each stanza appeared in a fixed spot, then vanished before the next one appeared, while the camera slid sideways from scene to scene across bare paper. It read as six separate slides, not one poem.
+
+**What changed**
+- **One column of text.** The title, the six stanzas and the ending are now ordinary text in the page, one after another, and they scroll past like any page (smoothed by Lenis). Each line still fades in and comes into focus, but now it happens as the line rises from the bottom of the screen, and it fades away again near the top (`src/poem.js`). There's 70% of a screen of space between stanzas: that's where the scene changes.
+- **The paintings stay put behind the words.** The scenes are no longer laid side by side. Each is its own group of pictures in the same spot, and only the one or two on screen are drawn.
+- **The change between scenes is a watercolour bleed** (`src/transition.js`). Each scene is first drawn to its own hidden picture (a "render target"), then a full-screen shader mixes the two. Like the paint-in, every point gets a "when does the new scene arrive here" number, mostly noise blotches plus a little "lower first", so the new scene seeps up through the old one like water soaking into paper. At the moving edge there's a faint darker rim, and the old painting is nudged a little, as if the wet front were pushing it. The change follows the scroll exactly: it starts a little before the halfway point between two stanzas and ends a little after, so you can stop in the middle of it.
+- **Why two hidden pictures, not just fading the layers?** The layers are see-through at their edges. Fading the old scene's layers out and the new one's in, all at once, lets the old ship show through gaps in the new sky. Mixing two finished paintings avoids that.
+- **The paint-in is kept.** The first scene still paints itself in when the page opens. Every later scene arrives with its sky (the bleed brings it), then its ships, birds and water paint themselves in on the clock, as before. A scene that goes off screen is wiped, so it paints again when you come back.
+- **Mouse parallax.** Moving the mouse moves the camera up to 0.9 m sideways and 0.5 m up or down, easing towards it over about a second. The camera keeps looking at nearly the same point on the sky, so the sky barely moves while the near pictures (the pilings, the mariner) slide the most: that difference is what makes it feel deep. Not on touch screens, and not for people who ask for reduced motion.
+- **Inside a scene** the camera still drifts slowly while its verse is on screen (`cameraDrift` in `src/scenes.js`), and it turns back towards the middle as it goes, so the paper edges of the sky stay out of view.
+
+**Hiccups**
+- At the very end, the credits sat too low on the screen to have finished fading in. They now have more room below them.
+- In the last scene the camera's drift showed the paper edge of the night sky on the right. Turning the camera back towards the middle as it drifts fixed it.
+
+**Checked:** screenshots at the top, mid-stanza, 44%, 50% and 56% of the way between two stanzas, the end, and with the mouse at the far left and far right; the same on a phone. No console errors. The site's automated check now also scrolls halfway between two verses and checks the bleed is part-way through.

@@ -1,11 +1,13 @@
 // Where every painting sits in the 3D space.
 //
-// Think of a long table covered in paper. The six scenes are laid side by side,
-// left to right, with a gap of bare paper between them. Each scene is a stack
-// of flat pictures standing at different distances from the camera:
+// Each of the six scenes is a stack of flat pictures standing at different
+// distances in front of the camera. Only one or two scenes are drawn at a time;
+// as you scroll from one verse to the next, the next scene bleeds in over the
+// last one (see transition.js). In a scene:
 //   - the background ("sky") is furthest away, at z = -20
 //   - elements stand closer (z between -19 and -6)
-// The closer a picture is, the faster it slides past when the camera moves.
+// The closer a picture is, the faster it slides past when the camera moves
+// (as you scroll, and as you move the mouse).
 // That difference in speed is the parallax that makes it feel deep.
 //
 // Units are "metres" of our made-up world. The camera sits at z = 0.
@@ -23,7 +25,6 @@
 //   wave  = water shimmer inside the picture (1 = gentle, 2.5 = heat haze)
 // The ship in scene 4 has no idle motion on purpose: "nor breath nor motion".
 
-export const SCENE_GAP = 30; // distance between the centres of two scenes
 export const SKY_Z = -20;
 export const SKY_W = 26;
 
@@ -78,29 +79,11 @@ export const SCENES = [
   },
 ];
 
-// The camera's route. For every scene: arrive a little to the left and further
-// back, pause in the middle, leave a little to the right and closer.
-// Between scenes the route sweeps across the bare paper to the next one.
-export function cameraStops() {
-  const stops = [];
-  SCENES.forEach((_, i) => {
-    const cx = i * SCENE_GAP;
-    stops.push([cx - 2.6, 0.25, 1.5]);
-    stops.push([cx, 0.05, 0]);
-    stops.push([cx + 2.6, -0.15, -1.5]);
-  });
-  return stops;
+// The camera inside a scene: while its verse is on screen, it drifts slowly
+// from a little left and further back to a little right and closer. t runs
+// from 0 (the scene has just arrived) to 1 (it's about to leave).
+export function cameraDrift(t, out) {
+  const e = t * t * (3 - 2 * t); // gentle start and finish
+  out.set(-1.6 + 3.2 * e, 0.2 - 0.35 * e, 1.3 - 2.6 * e);
+  return out;
 }
-
-// Where on the scroll (0 to 1) each scene starts to paint itself: a little
-// before the camera arrives, so you see the paint spreading as you drift in.
-// Scene 1 starts at 0, so it paints as soon as the page opens.
-export const SEGMENTS = SCENES.length * 3 - 1; // the curve has this many stretches between stops
-
-export function sceneStart(i) {
-  return Math.max(0, (i * 3 - 0.6) / SEGMENTS);
-}
-
-// Where on the scroll the camera reaches scene i's first stop, and leaves its last.
-export const sceneArrive = (i) => (i * 3) / SEGMENTS;
-export const sceneLeave = (i) => (i * 3 + 2) / SEGMENTS;

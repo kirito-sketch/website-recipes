@@ -5,26 +5,51 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>A poem that paints itself as you scroll · Website recipes</title>
     <meta name="description" content="Recipe 02, in progress: The Rime of the Ancient Mariner as a scroll that paints itself in watercolour." />
+    <link rel="icon" href="/src/assets/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="home" data-recipe="watercolor-scroll">
-    <main class="home-main">
-      <nav class="switcher switcher-top" aria-label="Website recipes"></nav>
-      <header class="home-intro">
+    <header class="site-header"></header>
+
+    <main class="home-main cover">
+      <section class="cover-head">
         <p class="label">Recipe 02 · In progress</p>
         <h1>A poem that paints itself as you scroll</h1>
-        <p class="lede">
-          The Rime of the Ancient Mariner in six scenes. As you scroll, the camera drifts across the sea, each scene
-          paints itself in watercolour, and its verse appears beside it.
-        </p>
-        <p>
-          I'm building this one now, inspired by
-          <a href="https://davidwhyte.com/experience/" rel="noopener">David Whyte: The Experience</a>. The recipe,
-          with its steps, demos and prompts, comes once the build is done.
-        </p>
-        <p><a class="button" href="/watercolor-scroll/demo/">See the work in progress</a></p>
-        <p><a href="/book-flip/">Meanwhile, try the storybook recipe</a></p>
-      </header>
+        <div class="cover-side">
+          <p class="lede">
+            The Rime of the Ancient Mariner in six scenes. The verses scroll past in one long column, the scene behind
+            them bleeds into the next like wet watercolour, and moving the mouse shifts the picture in depth.
+          </p>
+          <p>
+            I'm building this one now, inspired by
+            <a href="https://davidwhyte.com/experience/" rel="noopener">David Whyte: The Experience</a>. The recipe,
+            with its steps, demos and prompts, comes once the build is done.
+          </p>
+          <p class="buttons">
+            <a class="button" href="/watercolor-scroll/demo/">Try the demo</a>
+            <a class="button button-quiet" href="/watercolor-scroll/demo/paint-test.html">Play with the paint</a>
+          </p>
+        </div>
+      </section>
+
+      <a class="cover-pic" href="/watercolor-scroll/demo/">
+        <img
+          src="/src/assets/cover-watercolor-scroll.webp"
+          alt="A watercolour harbour at dusk: an old mariner in a torn coat stands in the shallows, a chapel on an island behind him, and the first lines of the poem in the sky"
+          width="1600"
+          height="1000"
+        />
+      </a>
+
+      <div class="cover-facts"></div>
+
+      <section class="cover-next">
+        <h2>While you wait</h2>
+        <p>The storybook recipe is finished: eleven steps, from your first idea to putting it online.</p>
+        <p><a class="button button-quiet" href="/book-flip/">Read the storybook recipe</a></p>
+      </section>
     </main>
+
+    <footer class="site-footer"></footer>
     <script type="module" src="/src/home.js"></script>
   </body>
 </html>

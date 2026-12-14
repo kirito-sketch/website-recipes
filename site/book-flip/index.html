@@ -8,9 +8,11 @@
       name="description"
       content="A step-by-step recipe for building a 3D picture book with turning pages and layered parallax, using AI. With prompts that rewrite themselves for your idea."
     />
+    <link rel="icon" href="/src/assets/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
     <a class="skip" href="#brief">Skip to the steps</a>
+    <header class="site-header"></header>
 
     <!-- Phones: a slim bar at the top replaces the side contents. -->
     <header class="topbar">
@@ -18,13 +20,11 @@
       <button class="topbar-toggle" type="button" aria-expanded="false" aria-controls="drawer">Contents</button>
     </header>
     <div class="drawer" id="drawer" hidden>
-      <nav class="switcher" aria-label="Website recipes (phone)"></nav>
       <nav class="toc" aria-label="Steps (phone)"></nav>
     </div>
 
     <div class="layout">
       <aside class="toc-side">
-        <nav class="switcher" aria-label="Website recipes"></nav>
         <a class="toc-home" href="#top">Storybook recipe</a>
         <nav class="toc" aria-label="Steps"></nav>
       </aside>
@@ -638,16 +638,10 @@
           </div>
         </section>
 
-        <footer class="foot">
-          <p>
-            <a href="/">Website recipes</a>. Inspired by the reading experience of
-            <a href="https://howtotalktowhitekidsaboutracism.com/" rel="noopener">How to Talk to White Kids About Racism</a>.
-            No code, art or text from it is used here.
-          </p>
-        </footer>
       </main>
     </div>
 
+    <footer class="site-footer"></footer>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
