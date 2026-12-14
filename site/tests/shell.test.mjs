@@ -463,14 +463,22 @@ console.log('desktop 1440x900');
   await check('the full-screen link goes to /book-flip/demo/', async () =>
     assert.equal(await page.locator('.hero-full').getAttribute('href'), '/book-flip/demo/'));
 
-  await check('the switcher lists every recipe, with this one marked, and links home', async () => {
-    const menu = page.locator('.toc-side .recipe-menu');
+  await check('the site header lists every recipe, with this one marked, and links home', async () => {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    const menu = page.locator('.site-header .sh-drop');
     await menu.locator('summary').click();
-    const links = menu.locator('a');
+    const links = menu.locator('.sh-panel a');
     assert.deepEqual(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['/book-flip/', '/watercolor-scroll/']);
     assert.equal(await menu.locator('a[aria-current="page"]').getAttribute('href'), '/book-flip/');
-    assert.equal(await page.locator('.toc-side .series-home').getAttribute('href'), '/');
-    await menu.locator('summary').click();
+    assert.equal(await page.locator('.sh-brand').getAttribute('href'), '/');
+    // Escape closes it.
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.evaluate((d) => d.open), false);
+  });
+
+  await check('the site footer is filled in, with the series name and every recipe', async () => {
+    assert.match(await page.locator('.site-footer .sf-word').textContent(), /Website Recipes/);
+    assert.equal(await page.locator('.site-footer .sf-col a[href="/watercolor-scroll/"]').count(), 1);
   });
 
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -612,23 +620,38 @@ console.log('home and recipe list');
 
   await check('home says what the site is for and lists both recipes', async () => {
     assert.match(await page.locator('h1').textContent(), /Rebuild the websites you love/);
-    const cards = page.locator('.recipe-card');
+    const cards = page.locator('.recipe-card:not(.recipe-next)');
     assert.equal(await cards.count(), 2);
+    assert.equal(await page.locator('.recipe-next').count(), 1);
     assert.deepEqual(await cards.locator('.recipe-link').evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['/book-flip/', '/watercolor-scroll/']);
     await page.waitForLoadState('networkidle');
     const loaded = await cards.locator('img').evaluateAll((imgs) => imgs.map((i) => i.complete && i.naturalWidth));
     assert.deepEqual(loaded, [960, 960]);
+    // The newest recipe has the big spot, with its demo one click away.
+    assert.equal(await page.locator('.featured a[href="/watercolor-scroll/demo/"]').count(), 1);
+    assert.equal(await page.locator('.featured-pic img').evaluate((i) => i.complete && i.naturalWidth), 1600);
   });
 
-  await check('the in-progress recipe page opens, with the switcher', async () => {
+  await check('on a phone the header links move into a Menu panel that opens and closes', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await page.locator('.sh-nav').isVisible(), false);
+    await page.locator('.sh-menu summary').click();
+    assert.equal(await page.locator('.sh-sheet a[href="/watercolor-scroll/"]').isVisible(), true);
+    await page.mouse.click(6, 500); // a click outside closes it (in the page margin)
+    assert.equal(await page.locator('.sh-menu').evaluate((d) => d.open), false);
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  await check('the in-progress recipe page opens, with the site header', async () => {
     await page.locator('.recipe-link[href="/watercolor-scroll/"]').click();
     await page.waitForURL(/watercolor-scroll/);
     assert.match(await page.locator('h1').textContent(), /paints itself/);
-    assert.equal(await page.locator('.recipe-menu a[aria-current="page"]').getAttribute('href'), '/watercolor-scroll/');
+    assert.equal(await page.locator('.sh-panel a[aria-current="page"]').getAttribute('href'), '/watercolor-scroll/');
+    assert.equal(await page.locator('.cover-pic img').evaluate((i) => i.complete && i.naturalWidth), 1600);
   });
 
   await check('the watercolour demo opens from it, loads every painting and scrolls to the last scene', async () => {
-    await page.locator('a[href="/watercolor-scroll/demo/"]').click();
+    await page.locator('.cover-head a[href="/watercolor-scroll/demo/"]').click();
     await page.waitForURL(/watercolor-scroll\/demo/);
     await page.waitForSelector('.loading.is-done', { timeout: 30000 });
     const shown = await page.evaluate(() => window.__sea.paintings.filter((p) => p.mesh.visible).length);

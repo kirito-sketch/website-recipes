@@ -8,42 +8,52 @@
       name="description"
       content="I'm a designer, not a developer. I rebuild effects from websites I love with AI, one step at a time, and write down exactly how, with prompts you can use for your own."
     />
+    <link rel="icon" href="/src/assets/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="home">
-    <main class="home-main">
-      <header class="home-intro">
-        <p class="label">Website recipes</p>
-        <h1>Rebuild the websites you love, with AI, one step at a time</h1>
-        <p class="lede">
-          I'm a designer, not a developer. When a website stops me scrolling, I rebuild its effect with AI coding
-          tools, and I write down exactly how: what I asked, what worked, what broke and how I fixed it.
-        </p>
-        <p>
-          Each recipe below is one of those rebuilds, turned into instructions for people like me. You get the idea
-          behind each part, a demo to play with, and prompts you can paste, rewritten for your own project. No code
-          experience needed.
-        </p>
-      </header>
+    <header class="site-header"></header>
 
-      <section class="home-recipes" aria-labelledby="recipes-title">
-        <h2 id="recipes-title">The recipes</h2>
+    <main class="home-main">
+      <section class="home-hero">
+        <h1>Rebuild the websites you love, with AI, one step at a time</h1>
+        <div class="home-hero-side">
+          <p class="lede">
+            I'm a designer, not a developer. When a website stops me scrolling, I rebuild its effect with AI coding
+            tools, and I write down exactly how: what I asked, what worked, what broke and how I fixed it.
+          </p>
+          <p>
+            Each recipe is one of those rebuilds, turned into instructions for people like me: the idea behind each
+            part, a demo to play with, and prompts you can paste. No code experience needed.
+          </p>
+          <p class="buttons"><a class="button" href="#recipes">See the recipes</a> <a class="button button-quiet" href="#how">How it works</a></p>
+        </div>
+      </section>
+
+      <section class="featured" aria-label="Newest recipe"></section>
+
+      <section class="home-recipes" id="recipes" aria-labelledby="recipes-title">
+        <div class="section-head">
+          <h2 id="recipes-title">All recipes</h2>
+          <p>Each one rebuilds a single effect, from the first prompt to putting it online.</p>
+        </div>
         <ol class="recipe-list"></ol>
       </section>
 
-      <section class="home-how" aria-labelledby="how-title">
-        <h2 id="how-title">How every recipe works</h2>
+      <section class="home-how" id="how" aria-labelledby="how-title">
+        <div class="section-head">
+          <h2 id="how-title">How every recipe works</h2>
+          <p>Four habits, the same for every website I rebuild.</p>
+        </div>
         <ol class="how-list">
-          <li><strong>Study the effect, not the code.</strong> I look at what makes a site special and describe it in plain words. Nothing is copied: no code, art or text.</li>
-          <li><strong>Build it in small steps with AI.</strong> One working piece at a time, checked in the browser before the next.</li>
-          <li><strong>Keep an honest log.</strong> Dead ends included, because that's where beginners get stuck.</li>
-          <li><strong>Turn the log into a recipe.</strong> Steps, demos and prompts you can follow for your own idea.</li>
+          <li><span class="how-num">01</span><strong>Study the effect, not the code.</strong> I look at what makes a site special and describe it in plain words. Nothing is copied: no code, art or text.</li>
+          <li><span class="how-num">02</span><strong>Build it in small steps with AI.</strong> One working piece at a time, checked in the browser before the next.</li>
+          <li><span class="how-num">03</span><strong>Keep an honest log.</strong> Dead ends included, because that's where beginners get stuck.</li>
+          <li><span class="how-num">04</span><strong>Turn the log into a recipe.</strong> Steps, demos and prompts you can follow for your own idea.</li>
         </ol>
       </section>
-
-      <footer class="foot">
-        <p>Website recipes. Made with AI by a designer, for designers.</p>
-      </footer>
     </main>
+
+    <footer class="site-footer"></footer>
     <script type="module" src="/src/home.js"></script>
   </body>
 </html>

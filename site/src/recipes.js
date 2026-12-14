@@ -1,8 +1,11 @@
-// Every recipe on the site, in order. The home page and the recipe switcher
-// are both built from this list, so a new recipe is one more entry here
+// Every recipe on the site, in order. The home page, the header's recipe menu
+// and the footer are all built from this list, so a new recipe is one more entry here
 // (plus its own folder of pages).
 import bookImage from './assets/home-book-flip.webp';
 import watercolourImage from './assets/home-watercolor-scroll.webp';
+import watercolourCover from './assets/cover-watercolor-scroll.webp';
+
+export const GITHUB = 'https://github.com/kirito-sketch/website-recipes';
 
 export const RECIPES = [
   {
@@ -14,7 +17,10 @@ export const RECIPES = [
     inspiredBy: { name: 'How to Talk to White Kids About Racism', url: 'https://howtotalktowhitekidsaboutracism.com/' },
     tools: 'Three.js and GSAP',
     status: 'Finished',
+    steps: '11 steps',
+    demo: '/book-flip/demo/',
     image: bookImage,
+    cover: bookImage,
     imageAlt: 'The open Ramayana storybook, with Rama, Sita and Lakshmana walking into the forest',
   },
   {
@@ -26,7 +32,14 @@ export const RECIPES = [
     inspiredBy: { name: 'David Whyte: The Experience', url: 'https://davidwhyte.com/experience/' },
     tools: 'Three.js, GSAP and Lenis',
     status: 'In progress',
+    steps: 'Being written',
+    demo: '/watercolor-scroll/demo/',
     image: watercolourImage,
+    cover: watercolourCover,
+    coverAlt: 'A watercolour harbour at dusk: an old mariner in a torn coat stands in the shallows, a chapel on an island behind him, and the first lines of the poem in the sky',
     imageAlt: 'A watercolour of a calm harbour at dawn, with a stone pier and a pink sun low over the sea',
   },
 ];
+
+// The newest recipe gets the big spot on the home page and the header button.
+export const NEWEST = RECIPES[RECIPES.length - 1];
