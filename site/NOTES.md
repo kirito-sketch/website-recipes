@@ -67,3 +67,25 @@ Design: `docs/plans/2026-12-14-instructions-site-design.md`. Step plans live nex
 - On phones the book touched the arrows. A new `lift` option moves the picture up a few pixels. Giving the arrows a separate strip didn't work: the lit "table" is lighter than the strip, and you could see the seam.
 
 **Tests added:** the hero book draws (and isn't a blank box), it has 3 dots, the next arrow turns it, arrow keys only work when the book has focus, the full-screen link, and `/book/` fills the screen, turns with the keys, and loads every picture with no missing files.
+
+## Step 4: "What it's made of", the first scroll chapter
+
+**Prompt that moved it forward:** "yes push it and do step 4". The design asked for scroll chapters where "the demo pins in the demo column and is driven by scroll while the text scrolls … Every pinned demo also has its own controls, so scroll is never the only way."
+
+**What was built**
+- The chapter's text is three short parts, one per idea: a spread is what you see, a sheet is what turns, every page is a stack of pictures. Beside them, the book changes as you scroll: the open book, then one sheet lifting (its front is page 2, its back is page 3), then each page pulled apart into its layers with their names.
+- **CSS 3D, not WebGL.** The demo is the real pictures as plain HTML images, tilted and lifted by the browser. One-line reason: the real book draws all its layers into one surface, so it can't pull them apart, and browsers only allow a few 3D canvases at once. It uses the same pictures and layout numbers as the book.
+- GSAP ScrollTrigger follows the scroll. All the movement comes from three numbers (`turn`, `tilt`, `explode`) written as CSS variables, so the scroll timeline, the buttons and reduced motion all drive the same thing.
+- Spread / Sheet / Layers buttons scroll the page to that part, so the text and the picture never disagree.
+- Reduced motion: the demo jumps between the three views with no in-between movement.
+- One column (tablets and phones): the demo sticks to the top and the text scrolls up under it, with a soft fade at its lower edge.
+- Prompt cards for this chapter now sit after the scrolling part (`.read-after`), so the demo isn't pinned over them on phones.
+
+**Bugs and traps**
+- `toFixed is not a function`: GSAP adds a hidden property of its own to any object it animates. Looping over "every property" picked it up. Fix: loop over our own three names.
+- Two layers looked empty. The images were set to lazy-load, and the browser never decided the tilted 3D images were on screen, so it never loaded them. Fix: load them straight away (they're small, and the demo itself only loads after the text).
+- The demo was 80px narrower than its column: `<figure>` comes with 40px side margins by default.
+- A lifted sheet seen from almost straight above looks flat. Tipping the book back while the sheet lifts makes it read as a sheet. The angles (about 55° to show the front, 135° to show the back) were picked by screenshotting four options side by side.
+- Vite refuses to start a second preview server for the same project, so a screenshot server left running makes `npm test` fail with "preview exited 1".
+
+**Tests added:** the demo is built from the real pictures and they all load; Sheet lifts the sheet and Layers pulls the pages apart; the demo stays pinned while its text scrolls (desktop) and sticks under the top bar (phone); the prompts come after the scrolling part; reduced motion jumps straight to each view.

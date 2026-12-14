@@ -73,7 +73,7 @@
           </div>
         </section>
 
-        <section id="anatomy" data-chapter data-step data-title="What it's made of">
+        <section id="anatomy" class="scrolly" data-chapter data-step data-title="What it's made of">
           <div class="read">
             <p class="label">Step 2</p>
             <h2>What the book is made of</h2>
@@ -82,7 +82,66 @@
               three parts is what makes the rest of the prompts make sense.
             </p>
           </div>
-          <div class="demo"><div class="plate"><p class="plate-note">Demo: the book comes apart as you scroll.</p></div></div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="spread">
+                <h3>A spread is what you see</h3>
+                <p>
+                  When a book lies open you see two pages side by side. That pair is a <strong>spread</strong>. My
+                  book has three: The Forest Path, The Great Leap and Coming Home.
+                </p>
+                <p>
+                  In every spread the left page is the picture and the right page carries the words. Deciding this
+                  early keeps every spread easy to make the same way.
+                </p>
+              </div>
+              <div class="beat" data-stage="sheet">
+                <h3>A sheet is what turns</h3>
+                <p>
+                  You don't turn a page, you turn a <strong>sheet</strong>: one leaf of paper with a page on each
+                  side. Its front is the right-hand page you were just reading. Its back becomes the next left-hand
+                  page.
+                </p>
+                <p>
+                  This is the part I got wrong first. I made the back of each sheet plain paper, so every new spread
+                  opened with a blank white left page, and I had to rebuild the book. Tell the AI about sheets from
+                  the start.
+                </p>
+              </div>
+              <div class="beat" data-stage="layers">
+                <h3>Every page is a stack of pictures</h3>
+                <p>
+                  Each page is not one image but several see-through images on top of each other, called
+                  <strong>layers</strong>. The picture page has a background, a midground, the characters and a
+                  foreground. The words page has its own background, the title and the text.
+                </p>
+                <p>
+                  The text is drawn by the code, not painted into a picture, so it stays sharp and you can change a
+                  word without making new art. Because every layer is separate, the code can move each one by a
+                  different amount as the page turns. That is the parallax, in step 6.
+                </p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+              <figure class="plate anat-plate" data-demo="anatomy">
+                <div class="anat-scene" aria-hidden="true"></div>
+                <figcaption class="anat-controls">
+                  <span class="anat-steps" role="group" aria-label="Show part of the book">
+                    <button type="button" data-stage="spread" aria-pressed="true">Spread</button>
+                    <button type="button" data-stage="sheet" aria-pressed="false">Sheet</button>
+                    <button type="button" data-stage="layers" aria-pressed="false">Layers</button>
+                  </span>
+                  <span class="anat-caption" aria-live="polite">An open book: one spread, two pages.</span>
+                </figcaption>
+              </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
         </section>
 
         <section id="art" data-chapter data-step data-title="Making the pictures">

@@ -188,6 +188,61 @@ console.log('desktop 1440x900');
   });
 
 
+
+  // ---- Step 2 demo: the book coming apart ----
+  const anatVar = (name) =>
+    page.evaluate((n) => parseFloat(document.querySelector('.anat-book').style.getPropertyValue(`--${n}`)), name);
+  const waitVar = (name, test, label) =>
+    page
+      .waitForFunction(
+        ([n, t]) => new Function('v', `return ${t}`)(parseFloat(document.querySelector('.anat-book').style.getPropertyValue(`--${n}`))),
+        [name, test],
+        { timeout: 6000 }
+      )
+      .catch(async () => {
+        throw new Error(`${label}: --${name} is ${await anatVar(name)}`);
+      });
+  const pressed = () => page.locator('.anat-steps button[aria-pressed="true"]').getAttribute('data-stage');
+
+  await check('step 2 demo: the book is built from the real pictures', async () => {
+    await page.locator('.anat-book').waitFor();
+    assert.equal(await page.locator('.anat-left .anat-layer').count(), 4);
+    assert.equal(await page.locator('.anat-face.front .anat-layer').count(), 3);
+    assert.equal(await page.locator('.anat-face.back .anat-layer').count(), 4);
+    await page.locator('#anatomy').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => [...document.querySelectorAll('.anat-book img')].every((i) => i.complete && i.naturalWidth > 0));
+  });
+
+  await check('step 2 demo: Sheet lifts the sheet, Layers pulls the pages apart', async () => {
+    await page.locator('.anat-steps button[data-stage="sheet"]').click();
+    await waitVar('turn', 'v > 0.6', 'sheet');
+    assert.equal(await pressed(), 'sheet', 'sheet button pressed');
+    await page.locator('.anat-steps button[data-stage="layers"]').click();
+    await waitVar('explode', 'v > 0.95', 'layers');
+    assert.ok((await anatVar('turn')) < 0.01, `turn is ${await anatVar('turn')}`);
+    assert.equal(await pressed(), 'layers', 'layers button pressed');
+    await page.locator('.anat-steps button[data-stage="spread"]').click();
+    // The scroll back passes through "sheet" first, so wait for it to arrive.
+    await page.locator('.anat-steps button[data-stage="spread"][aria-pressed="true"]').waitFor({ timeout: 6000 });
+    await waitVar('turn', 'v < 0.01', 'back to spread');
+    assert.ok((await anatVar('explode')) < 0.01);
+  });
+
+  await check('step 2 demo: the demo stays pinned while its text scrolls', async () => {
+    await page.locator('.anat-steps button[data-stage="sheet"]').click();
+    await page.waitForTimeout(1500);
+    const a = await page.locator('.anat-plate').boundingBox();
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(500);
+    const b = await page.locator('.anat-plate').boundingBox();
+    assert.ok(Math.abs(a.y - b.y) < 2, `demo moved from ${a.y} to ${b.y}`);
+  });
+
+  await check('step 2: prompts come after the scrolling part', async () => {
+    assert.equal(await page.locator('#anatomy .read-after .prompt').count(), 1);
+    assert.equal(await page.locator('#anatomy .beats .prompt').count(), 0);
+  });
+
   // ---- The live book in the hero ----
   const currentDot = () =>
     page.locator('.hero-dots button').evaluateAll((ds) => ds.findIndex((d) => d.getAttribute('aria-current') === 'true'));
@@ -199,7 +254,7 @@ console.log('desktop 1440x900');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(800);
     // A blank or one-colour canvas makes a tiny PNG; the painted book makes a big one.
-    const png = await page.locator('.hero-book').screenshot();
+    const png = await page.locator('.hero-book').screenshot({ timeout: 15000 }); // software 3D in tests can be slow
     assert.ok(png.length > 60000, `canvas screenshot is only ${png.length} bytes`);
   });
 
@@ -266,9 +321,36 @@ console.log('phone (iPhone 13)');
     assert.equal(await page.locator('.topbar-toggle').getAttribute('aria-expanded'), 'false');
   });
 
+
+  await check('step 2 demo sticks under the top bar while its text scrolls', async () => {
+    await page.locator('.anat-book').waitFor();
+    await page.evaluate(() => window.scrollTo({ top: document.querySelector('#anatomy .beats').offsetTop + 400, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    const bar = await page.locator('.topbar').boundingBox();
+    const a = await page.locator('.anat-plate').boundingBox();
+    await page.mouse.wheel(0, 250);
+    await page.evaluate(() => window.scrollBy({ top: 250, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    const b = await page.locator('.anat-plate').boundingBox();
+    assert.ok(a.y >= bar.y + bar.height - 1, `demo is under the top bar (${a.y} < ${bar.y + bar.height})`);
+    assert.ok(Math.abs(a.y - b.y) < 2, `demo moved from ${a.y} to ${b.y}`);
+  });
   await page.evaluate(() => window.scrollTo(0, 0));
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/phone.png` });
   await check('no console errors (phone)', async () => assert.deepEqual(errors, []));
+  await context.close();
+}
+
+// ---------- Reduced motion ----------
+console.log('reduced motion');
+{
+  const { page, errors, context } = await open({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await check('step 2 demo jumps straight to each view, no in-between', async () => {
+    await page.locator('.anat-book').waitFor();
+    await page.locator('.anat-steps button[data-stage="layers"]').click();
+    await page.waitForFunction(() => document.querySelector('.anat-book').style.getPropertyValue('--explode') === '1.0000');
+  });
+  await check('no console errors (reduced motion)', async () => assert.deepEqual(errors, []));
   await context.close();
 }
 
@@ -292,7 +374,7 @@ console.log('full-screen book (/book/)');
     assert.equal(await page.locator('.back').getAttribute('href'), '/');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(800);
-    const png = await page.locator('#scene').screenshot();
+    const png = await page.locator('#scene').screenshot({ timeout: 15000 });
     assert.ok(png.length > 60000, `canvas screenshot is only ${png.length} bytes`);
   });
 

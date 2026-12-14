@@ -333,7 +333,8 @@ export function mountCards() {
 
   // Prompts and "words that work" in each chapter.
   for (const section of document.querySelectorAll('section[data-chapter]')) {
-    const read = section.querySelector('.read');
+    // Scroll chapters keep their cards after the scrolling part.
+    const read = section.querySelector('.read-after') || section.querySelector('.read');
     if (SAY[section.id]) read.appendChild(sayPanel(SAY[section.id]));
     const list = promptsFor(section.id);
     if (list.length) read.appendChild(el('div', { class: 'prompts' }, ...list.map(promptCard)));
