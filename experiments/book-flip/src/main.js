@@ -192,6 +192,7 @@ const settings = {
   curl: 1.2,
   lead: 0.15,
   paper: 0.6,
+  hover: 0.3, // how strongly the layers follow the mouse (0 = off)
   wireframe: false,
 };
 let current = 0; // which spread is open (0 = spread 1)
@@ -216,6 +217,7 @@ function syncUniforms() {
       const u = mat.userData.uniforms;
       u.uProgress.value = sheet.progress;
       u.uParallax.value = parallax;
+      u.uHover.value.set(hover.x * settings.hover, hover.y * settings.hover);
       u.uCurl.value = settings.curl;
       u.uLead.value = settings.lead;
       u.uGutter.value = settings.gutter;
@@ -243,6 +245,7 @@ function turn(i, to) {
 }
 
 function next() {
+  if (drag) return; // a page is in your hand
   if (current >= N - 1) return; // last spread
   turn(current + 1, 1);
   current++;
@@ -250,6 +253,7 @@ function next() {
 }
 
 function prev() {
+  if (drag) return;
   if (current <= 0) return; // first spread
   turn(current, 0);
   current--;
@@ -264,6 +268,105 @@ function goTo(target) {
     gsap.delayedCall(k * 0.18, steps > 0 ? next : prev);
   }
 }
+
+// ---- Dragging pages with the mouse (or a finger) ---------------------------
+// Press on the right half of the book and drag left to turn forward; press on
+// the left half and drag right to turn back. The page follows the pointer.
+// Let go past halfway (or flick it) and the turn finishes; otherwise it falls back.
+//
+// To know where the pointer is ON THE TABLE (not just on the screen), we shoot
+// a ray from the camera through the pointer and see where it hits a flat
+// plane at the book's height. One-line reason: it accounts for perspective, so
+// the page edge stays under your finger at any camera angle or screen size.
+const raycaster = new THREE.Raycaster();
+const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BASE);
+const ndc = new THREE.Vector2();
+const hit = new THREE.Vector3();
+function tableX(e) {
+  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  return raycaster.ray.intersectPlane(tablePlane, hit) ? hit : null;
+}
+
+// Which sheet would a drag starting here turn? null = nothing to turn.
+function dragTarget(p) {
+  if (!p || Math.abs(p.x) > PAGE_W + 0.2 || Math.abs(p.z) > PAGE_H / 2 + 0.2) return null;
+  if (p.x > 0 && current < N - 1) return { index: current + 1, dir: 1 }; // forward
+  if (p.x < 0 && current > 0) return { index: current, dir: -1 }; // back
+  return null;
+}
+const busy = () => sheets.some((s) => gsap.isTweening(s));
+
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => {
+  if (busy()) return; // let a running turn finish first
+  const p = tableX(e);
+  const target = dragTarget(p);
+  if (!target) return;
+  canvas.setPointerCapture(e.pointerId); // keep getting moves even off the canvas
+  const sheet = sheets[target.index];
+  drag = { ...target, sheet, startX: p.x, startP: sheet.progress, track: [{ x: p.x, t: e.timeStamp }] };
+  canvas.style.cursor = 'grabbing';
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') {
+    hoverTarget.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  }
+  const p = tableX(e);
+  if (!drag) {
+    canvas.style.cursor = !busy() && dragTarget(p) ? 'grab' : '';
+    return;
+  }
+  if (!p) return;
+  // Dragging across the whole open book (2 page widths) = one full turn.
+  const moved = (drag.startX - p.x) / (2 * PAGE_W);
+  drag.sheet.progress = THREE.MathUtils.clamp(drag.startP + moved, 0, 1);
+  drag.track.push({ x: p.x, t: e.timeStamp });
+  if (drag.track.length > 6) drag.track.shift(); // only the last few moves count for a flick
+});
+
+function endDrag(e) {
+  if (!drag) return;
+  const { sheet, dir, track } = drag;
+  drag = null;
+  canvas.style.cursor = '';
+  if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+
+  // Flick speed, in table units per second (negative = moving left). Only the
+  // last tenth of a second counts: flick, then hold still = not a flick.
+  const recent = track.filter((m) => e.timeStamp - m.t < 100);
+  const a = recent[0];
+  const b = recent[recent.length - 1];
+  const speed = a && b.t > a.t ? ((b.x - a.x) / (b.t - a.t)) * 1000 : 0;
+  const towardTurn = -speed * dir; // positive = flicking the way the page turns
+  const p = sheet.progress;
+  let finish = dir === 1 ? p > 0.5 : p < 0.5; // past halfway?
+  if (towardTurn > 2.5) finish = true;
+  if (towardTurn < -2.5) finish = false;
+
+  const to = dir === 1 ? (finish ? 1 : 0) : finish ? 0 : 1;
+  gsap.to(sheet, {
+    progress: to,
+    // The page is already partly turned, so only animate the rest of the way.
+    duration: settings.duration * Math.max(0.3, Math.abs(to - p)),
+    ease: 'power2.out', // already moving, so no ease-in
+    overwrite: true,
+  });
+  if (finish) {
+    current += dir;
+    onSpreadChange();
+  }
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+// ---- Hover parallax ---------------------------------------------------------
+// The layers lean a little toward the mouse. `hover` eases toward the mouse
+// position each frame (so it glides instead of jumping).
+const hover = new THREE.Vector2();
+const hoverTarget = new THREE.Vector2();
+document.documentElement.addEventListener('mouseleave', () => hoverTarget.set(0, 0)); // mouse left the window: relax
 
 // ---- Arrow buttons + dots ----------------------------------------------------
 const prevBtn = document.querySelector('.nav-prev');
@@ -308,7 +411,8 @@ lightFolder.add(spot, 'intensity', 0, 400, 1).name('spot');
 lightFolder.add(fill, 'intensity', 0, 3, 0.01).name('fill');
 
 const moveFolder = gui.addFolder('parallax: move per layer').close();
-ALL.forEach((n) => moveFolder.add(move, n, -0.3, 0.3, 0.005));
+moveFolder.add(settings, 'hover', 0, 1, 0.01).name('follow mouse');
+ALL.forEach((n) => moveFolder.add(move, n, -0.5, 0.5, 0.005));
 
 let layoutFolder;
 function buildLayoutFolder() {
@@ -355,7 +459,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // For automated screenshots/testing: lets a script pose the book exactly.
-window.__book = { sheets, next, prev, gsap };
+window.__book = { sheets, next, prev, gsap, move, settings, hoverTarget, get current() { return current; } };
 
 // ---- Render loop -----------------------------------------------------------
 // Fit the book to the screen: move the camera back far enough that the open
@@ -378,6 +482,7 @@ window.addEventListener('resize', resize);
 resize();
 
 renderer.setAnimationLoop(() => {
+  hover.lerp(hoverTarget, 0.06); // glide toward the mouse
   syncUniforms();
   renderer.render(scene, camera);
 });

@@ -552,3 +552,33 @@ Also added `"engines": {"node": ">=20.19"}` to `package.json`, because Vite 8 ne
 - **Trap: lil-gui ignores the page font.** It has its own setting, the CSS variable `--font-family` on `.lil-gui`.
 - Checked in the browser that `Lora 400` and `DM Sans` are actually loaded (not just a look-alike fallback).
 - Side fix: Three r18x removed `PCFSoftShadowMap` and printed a warning while falling back to `PCFShadowMap`. Now set to `PCFShadowMap` directly: same look, clean console.
+
+## Drag to turn, and parallax you can actually see
+
+**Prompt:** "when i use my mouse to move pages it should move and also the effect of all of the layers moving is not that much. i am not knowing that the layers are different and that they are moving as the pages are moving"
+
+### Drag to turn
+- Press on the right half of the book and drag left to turn forward; press on the left half and drag right to go back. The page follows the pointer. Works with a finger too.
+- Let go past halfway and the turn finishes; before halfway it falls back. A quick **flick** overrides that: flick the way the page turns and it finishes even from a small drag; flick back and it cancels.
+- **Where is the pointer on the table?** Screen pixels are not enough, because the book is seen in perspective. A ray is shot from the camera through the pointer and we find where it hits a flat plane at the book's height (`Raycaster` + `Plane`). One-line reason: the page edge then stays under your finger at any camera angle or screen size.
+- Dragging across the whole open book (two page widths) = one full turn.
+- On release, GSAP animates only the *rest* of the turn (shorter duration, `power2.out` because the page is already moving).
+- `setPointerCapture`: keeps receiving moves even if the pointer leaves the canvas mid-drag.
+- CSS `touch-action: none` on the canvas: a finger drag turns the page instead of scrolling or zooming.
+- The cursor turns into a hand (grab) over a page that can be turned, and a closed hand while dragging.
+- Arrows, keys and new drags are ignored while a page is in your hand or still moving, so they can't fight each other.
+
+**Trap: "flick, then hold still" counted as a flick.** The first version measured speed over the last few moves, however old. Fixed: only moves from the last 100 ms count.
+
+**Testing trap:** the test browser renders 3D in software, so it only manages about 2 pointer events a second, and every "flick" looked slow. Flicks were tested by firing pointer events inside the page with real 12 ms spacing instead. Checked: quick flick turns, flick-then-hold falls back, flick back from the left half turns back, drag past halfway then flick backwards cancels.
+
+### Stronger parallax
+- Move amounts were too timid (0.02 to 0.12 of a page width). Now: background 0.03, midground 0.10, characters 0.20, foreground 0.32; right page: background 0.03, text 0.09, headline 0.16.
+- **The lesson:** depth comes from the *difference* between layers. The far layer must almost stay put while the near layer moves a lot. Raising all layers equally just slides the whole picture.
+- The background stays tiny (0.03) because it is the only layer that must always cover the page: its 6% bleed covers up to 0.03 of sliding.
+
+### Hover parallax (new)
+- While the book is still, the layers lean slightly away from the mouse, each by its own move factor, so you can see that they are separate before turning a page.
+- Shader: `uv += moveFactor * uHover`, next to the turn parallax.
+- The value glides toward the mouse each frame (`lerp` 0.06) instead of jumping, and relaxes to centre when the mouse leaves the window. Mouse only: a finger has no hover.
+- Test panel: "parallax: move per layer" > "follow mouse" (0 = off, default 0.3).

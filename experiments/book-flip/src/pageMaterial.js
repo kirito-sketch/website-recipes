@@ -8,6 +8,7 @@
 // For each layer the FRAGMENT shader:
 //  1. works out WHERE to read the image (layout: size + position fix-ups),
 //  2. slides that spot sideways by  moveFactor x parallax  (the parallax),
+//     plus a small  moveFactor x mouse  shift (hover parallax),
 //  3. blends the layer on top using its transparency:
 //       colour = mix(colour, layer.rgb, layer.alpha)
 //
@@ -95,6 +96,10 @@ export function makePageMaterial(textures, { back = false } = {}) {
     // Parallax, kept separate from the curl so a page can settle its layers
     // while it lies still (e.g. the page revealed under a turning page).
     uParallax: { value: 0 },
+    // Hover parallax: a small shift that follows the mouse while the book is
+    // still, so you can tell the layers apart before turning a page.
+    // Multiplied by each layer's move factor, like the turn parallax.
+    uHover: { value: new THREE.Vector2() },
     uCurl: { value: 1.2 }, // 0 = stiff card, higher = curlier
     uLead: { value: 0.15 }, // near corner leads the turn
     uPageW: { value: 2 },
@@ -131,6 +136,7 @@ export function makePageMaterial(textures, { back = false } = {}) {
 varying vec2 vPageUv;
 ${samplers}
 uniform float uParallax;
+uniform vec2 uHover;
 uniform float uGutter;
 uniform float uPageW;
 uniform float uPageH;
@@ -149,7 +155,8 @@ vec2 artUv() {
 // Where on the layer image this point of the page should read from.
 vec2 layerUv(vec4 xf) {
   vec2 uv = (artUv() - 0.5 - xf.yz) / xf.x + 0.5; // undo size + position fix-ups
-  uv.x += xf.w * uParallax;                         // parallax slide
+  uv.x += xf.w * uParallax;                         // parallax slide (page turn)
+  uv += xf.w * uHover;                              // parallax shift (mouse)
   return uv;
 }
 
