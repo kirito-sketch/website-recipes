@@ -244,7 +244,7 @@ console.log('desktop 1440x900');
   });
 
 
-  // ---- Steps 5 to 7: demos on the real 3D book ----
+  // ---- Steps 5 to 9: demos on the real 3D book ----
   const goStage = async (ch, stage) => {
     await page.locator(`#${ch} .scrolly-steps button[data-stage="${stage}"]`).click();
     await page.locator(`#${ch} .scrolly-steps button[data-stage="${stage}"][aria-pressed="true"]`).waitFor({ timeout: 6000 });
@@ -299,9 +299,77 @@ console.log('desktop 1440x900');
     assert.equal(await page.locator('#curl .demo-tools > .demo-toggle').getAttribute('aria-pressed'), 'true');
   });
 
+  await check('step 8 demo: each part shows its own controls; the ease and Turn button work', async () => {
+    await page.evaluate(() => document.getElementById('flip').scrollIntoView({ behavior: 'instant' }));
+    await page.locator('#flip .scrolly-plate[data-book="ready"]').waitFor({ timeout: 8000 });
+    await goStage('flip', 'timing');
+    assert.equal(await page.locator('#flip [data-for="timing"]').isVisible(), true);
+    assert.equal(await page.locator('#flip [data-for="riffle"]').isVisible(), false);
+    const curve = () => page.locator('#flip .ease-curve path').getAttribute('d');
+    const before = await curve();
+    await page.locator('#flip .demo-choice', { hasText: 'none' }).click();
+    assert.notEqual(await curve(), before, 'the ease curve did not redraw');
+    const plate = page.locator('#flip .demo-stage');
+    const closed = await plate.screenshot({ timeout: 15000 });
+    await page.locator('#flip .demo-action', { hasText: 'Turn the page' }).click();
+    await page.waitForTimeout(1800);
+    assert.equal(await page.locator('#flip [data-for="timing"] .demo-action').textContent(), 'Turn it back');
+    assert.ok(!closed.equals(await plate.screenshot({ timeout: 15000 })), 'the page did not turn');
+    await goStage('flip', 'riffle');
+    assert.equal(await page.locator('#flip [data-for="riffle"]').isVisible(), true);
+  });
+
+  await check('step 9 demo: dragging fills the meter, letting go reports what happened', async () => {
+    await page.evaluate(() => document.getElementById('mouse').scrollIntoView({ behavior: 'instant' }));
+    await page.locator('#mouse .scrolly-plate[data-book="ready"]').waitFor({ timeout: 8000 });
+    await goStage('mouse', 'drag');
+    const box = await page.locator('#mouse canvas.demo-book').boundingBox();
+    const y = box.y + box.height * 0.5;
+    const x0 = box.x + box.width * 0.68;
+    // A slow drag past halfway, held still, then let go.
+    await page.mouse.move(x0, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 20; i++) {
+      await page.mouse.move(x0 - i * box.width * 0.02, y);
+      await page.waitForTimeout(16);
+    }
+    await page.waitForTimeout(250);
+    assert.match(await page.locator('#mouse .drag-text').textContent(), /turned: let go and it finishes/);
+    await page.mouse.up();
+    assert.match(await page.locator('#mouse .release-note').textContent(), /not a flick: the page finishes/);
+    // Back to the start, then a short fast flick.
+    await page.waitForTimeout(1500);
+    await page.locator('#mouse .demo-action', { hasText: 'Back to the first spread' }).click();
+    await page.waitForTimeout(1800);
+    // A real press, then moves fired from inside the page 12 ms apart, so the
+    // timing is a real flick's (the test mouse's own moves arrive too far apart).
+    await page.mouse.move(x0, y);
+    await page.mouse.down();
+    await page.evaluate(
+      ({ x0, y, step }) => {
+        const c = document.querySelector('#mouse canvas.demo-book');
+        const fire = (type, x) =>
+          c.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', bubbles: true, buttons: 1 }));
+        const wait = (ms) => {
+          const end = performance.now() + ms;
+          while (performance.now() < end); // a busy wait keeps the gaps exact even when frames are slow
+        };
+        for (let i = 1; i <= 6; i++) {
+          wait(12);
+          fire('pointermove', x0 - i * step);
+        }
+        wait(12);
+        fire('pointerup', x0 - 6 * step);
+      },
+      { x0, y, step: box.width * 0.02 },
+    );
+    await page.mouse.up();
+    assert.match(await page.locator('#mouse .release-note').textContent(), /a flick at .* the page finishes/);
+  });
+
   await check('3D books are only made near the screen (at most 3 at once)', async () => {
     const count = () => page.locator('canvas').count();
-    for (const id of ['layers', 'parallax', 'curl']) {
+    for (const id of ['layers', 'parallax', 'curl', 'flip', 'mouse']) {
       await page.evaluate((i) => document.getElementById(i).scrollIntoView({ behavior: 'instant' }), id);
       await page.waitForTimeout(400);
       assert.ok((await count()) <= 3, `${await count()} canvases near #${id}`);

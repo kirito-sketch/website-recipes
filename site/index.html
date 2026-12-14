@@ -311,28 +311,110 @@
           <div class="read read-after"></div>
         </section>
 
-        <section id="flip" data-chapter data-step data-title="Turning pages">
+        <section id="flip" class="scrolly" data-chapter data-step data-title="Turning pages">
           <div class="read">
             <p class="label">Step 8</p>
             <h2>Turning the pages</h2>
             <p class="summary">
-              Sheets stacked like a real book, one number per sheet that goes from 0 to 1, and an animation library
-              that moves it smoothly.
+              Sheets stacked like a real book, one number per sheet that goes from 0 to 1, and an animation library that moves it smoothly.
             </p>
           </div>
-          <div class="demo"><div class="plate"><p class="plate-note">Demo: compare different turn timings.</p></div></div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="sheets">
+                <h3>One number per sheet</h3>
+                <p>Every turning sheet has its own <strong>progress</strong>: 0 while it lies on the right-hand pile, 1 once it has turned onto the left. The curl, the shadow and the parallax all read that one number.</p>
+                <p>Turning a page is just moving that number from 0 to 1. Scroll, and the sheets turn one after another.</p>
+                <p>Sheets lie a tiny distance apart (0.006) so they don't flicker where they overlap. A sheet in the air glides from one pile's height to the other.</p>
+              </div>
+              <div class="beat" data-stage="timing">
+                <h3>Timing is the feel</h3>
+                <p><strong>GSAP</strong>, an animation library, moves the number for you: <code>gsap.to(sheet, { progress: 1, duration: 1.4, ease: "power2.inOut" })</code>.</p>
+                <p>The <strong>ease</strong> is how the speed changes along the way. With <em>none</em> the page moves at one speed and looks mechanical. <em>power2.inOut</em> starts gently, speeds up in the middle and settles, like a hand turning paper. Try them, and try the duration.</p>
+              </div>
+              <div class="beat" data-stage="riffle">
+                <h3>Riffling through</h3>
+                <p>Each sheet has its own animation, so a second click can start the next sheet while the first is still in the air. <code>overwrite: true</code> means a new animation on the same sheet takes over smoothly instead of fighting the old one.</p>
+                <p>Jumping to a far spread turns the sheets one after another, 0.18 seconds apart, so the book riffles instead of every page moving at once.</p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+                <figure class="plate scrolly-plate" data-demo="flip">
+                  <div class="demo-stage"></div>
+                  <figcaption class="demo-controls">
+                    <span class="scrolly-steps" role="group" aria-label="Show part of the demo">
+                    <button type="button" data-stage="sheets" aria-pressed="true">Sheets</button>
+                    <button type="button" data-stage="timing" aria-pressed="false">Timing</button>
+                    <button type="button" data-stage="riffle" aria-pressed="false">Riffle</button>
+                    </span>
+                    <div class="demo-tools"></div>
+                    <span class="scrolly-caption" aria-live="polite"></span>
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
         </section>
 
-        <section id="mouse" data-chapter data-step data-title="Mouse and touch">
+        <section id="mouse" class="scrolly" data-chapter data-step data-title="Mouse and touch">
           <div class="read">
             <p class="label">Step 9</p>
             <h2>Letting people turn it by hand</h2>
             <p class="summary">
-              Drag a page and it follows you, flick it and it finishes the turn, and the layers lean a little toward
-              the mouse while the book is still.
+              Drag a page and it follows you, flick it and it finishes the turn, and the layers lean a little toward the mouse while the book is still.
             </p>
           </div>
-          <div class="demo"><div class="plate"><p class="plate-note">Demo: drag, flick and hover.</p></div></div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="drag">
+                <h3>The page follows your hand</h3>
+                <p>Press on the right-hand page and drag to the left. The page lifts and follows you. Dragging across the whole open book is one full turn.</p>
+                <p>To know where your pointer is on the table, not just on the screen, the code shoots a line from the camera through the pointer and finds where it meets the table: a <strong>raycaster</strong> against a flat plane. That keeps the page edge under your finger at any angle.</p>
+                <p>Let go past halfway and the page finishes the turn. Before halfway, it falls back. The meter on the book shows where you are.</p>
+              </div>
+              <div class="beat" data-stage="flick">
+                <h3>A flick overrides halfway</h3>
+                <p>A quick flick finishes the turn even from a short drag, and a flick backwards cancels it. Try a short, fast flick.</p>
+                <p>The speed only counts the last tenth of a second (100 ms) before you let go. My first version counted older moves too, so &ldquo;flick, then hold still&rdquo; still turned the page. Above 2.5 counts as a flick.</p>
+              </div>
+              <div class="beat" data-stage="touch">
+                <h3>Mouse, finger and keyboard</h3>
+                <p>With a mouse, the layers lean toward it while nothing is turning (step 6). A finger has no hover, so on phones that part is off.</p>
+                <p>On the full book, a finger drag turns the page instead of scrolling (<code>touch-action: none</code>), the page keeps following even if your pointer leaves the book (pointer capture), and arrows, keys and new drags wait while a page is still moving, so they can't fight each other.</p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+                <figure class="plate scrolly-plate" data-demo="mouse">
+                  <div class="demo-stage">
+                    <div class="drag-meter" aria-hidden="true">
+                      <span class="drag-bar"><span class="drag-fill"></span><span class="drag-half"></span></span>
+                      <span class="drag-text">Drag the right-hand page</span>
+                    </div>
+                    <p class="release-note" aria-live="polite"></p>
+                  </div>
+                  <figcaption class="demo-controls">
+                    <span class="scrolly-steps" role="group" aria-label="Show part of the demo">
+                    <button type="button" data-stage="drag" aria-pressed="true">Drag</button>
+                    <button type="button" data-stage="flick" aria-pressed="false">Flick</button>
+                    <button type="button" data-stage="touch" aria-pressed="false">Hover and touch</button>
+                    </span>
+                    <div class="demo-tools"></div>
+                    <span class="scrolly-caption" aria-live="polite"></span>
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
         </section>
 
         <section id="polish" data-chapter data-step data-title="Light and paper">

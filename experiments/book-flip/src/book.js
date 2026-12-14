@@ -38,6 +38,7 @@ const DEFAULTS = {
   minDistance: 6.4,
   lift: 0, // move the book up this many pixels, to leave room for controls below it
   onChange: null, // called with the open spread's index after every change
+  onRelease: null, // called when a dragged page is let go: { speed, progress, finish, flick }
 };
 
 export function createBook(canvas, options = {}) {
@@ -364,6 +365,8 @@ export function createBook(canvas, options = {}) {
     let finish = dir === 1 ? p > 0.5 : p < 0.5; // past halfway?
     if (towardTurn > 2.5) finish = true;
     if (towardTurn < -2.5) finish = false;
+
+    opts.onRelease?.({ speed: towardTurn, progress: p, dir, finish, flick: Math.abs(towardTurn) > 2.5 });
 
     const to = dir === 1 ? (finish ? 1 : 0) : finish ? 0 : 1;
     gsap.to(sheet, {

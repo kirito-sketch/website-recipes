@@ -112,3 +112,31 @@ Design: `docs/plans/2026-12-14-instructions-site-design.md`. Step plans live nex
 - On phones the sliders took over the plate and the book shrank to a thumbnail (fixed with the "Controls" button).
 
 **Tests added:** the page builds up layer by layer as you scroll; switching a layer off changes the picture (comparing screenshots); "All the same" sets one move factor and "Different" puts it back; each curl part sets its own curl and the scroll turns the page; at most 3 canvases at once and none left behind; on a phone, "Controls" opens and closes the sliders. 38 checks in all.
+
+## Step 6: Turning the pages, and turning them by hand
+
+**Prompt that moved it forward:** "push and merge and then step 6". (Step 5 was merged to `main` as pull request 5.)
+
+**What was built**
+- **Turning the pages** (step 8 on the page), three parts:
+  - **Sheets:** the scroll turns the two sheets one after the other, so you see that each sheet is just one number going from 0 to 1.
+  - **Timing:** buttons for four eases (`none`, `power1.inOut`, `power2.inOut`, `power4.inOut`) with a small drawing of each ease's curve, a duration slider, and "Turn the page". One-line reason for the curve: "the speed changes along the way" is hard to picture, and the curve shows it.
+  - **Riffle:** "Jump to the last spread" and "Back to the first", with a slider for the gap between sheets (0.18 seconds in the real book).
+  - This demo turns its own sheets (one GSAP animation per sheet, like the book), so the page's buttons can change the ease and gap without touching the book's own code.
+  - Each part shows only its own controls.
+- **Letting people turn it by hand** (step 9), three parts: drag, flick, hover and touch.
+  - The demo book takes real drags. A meter at the top shows how far the page in your hand has turned, with a mark at halfway, and says whether letting go now would finish or fall back.
+  - When you let go, a line at the bottom says what happened: how far it was turned, how fast it was moving, whether that counts as a flick (over 2.5), and whether the page finishes.
+  - On phones a sideways drag turns the page and an up-and-down one still scrolls the page (`touch-action: pan-y` on this demo only).
+  - "Back to the first spread" resets the book.
+- `book.js` has a new `onRelease` option: it's called when a dragged page is let go, with the speed, how far it was turned, and whether it finishes. The demo uses it for the line at the bottom; the full book doesn't need it.
+
+**Fixes after looking at screenshots**
+- The meter's text sat right on top of a rising page and was hard to read. The meter and the release line now have a dark backing.
+- On phones the turning controls opened taller than the book and covered it. Smaller buttons and a smaller curve make them fit.
+
+**What went wrong in testing**
+- The flick test kept reading "speed 0, not a flick". The test browser draws 3D without a graphics card, so every frame is slow, and its mouse moves (and even timers inside the page) arrived more than 100 ms apart. The book only counts the last 100 ms of movement, so it never saw a flick. The fix: a real mouse press, then the moves fired from inside the page with an exact 12 ms gap between them.
+- Making up a pointer for the test caused an error: the browser refuses to "capture" a pointer that doesn't exist. Using the real mouse's press fixed that too.
+
+**Tests added:** each turning part shows only its own controls; picking an ease redraws the curve; "Turn the page" turns it and becomes "Turn it back"; dragging past halfway fills the meter and letting go reports "not a flick: the page finishes"; a short fast flick reports "a flick" and finishes; still at most 3 canvases near the two new chapters. 40 checks in all.

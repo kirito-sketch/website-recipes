@@ -1,5 +1,5 @@
-// Steps 5, 6 and 7: the layers, the parallax and the page curl, each shown on
-// the real 3D book. Every chapter keeps its own small "model" (plain numbers),
+// Steps 5 to 9: the layers, the parallax, the page curl, turning the pages and
+// turning them by hand, each shown on the real 3D book. Every chapter keeps its own small "model" (plain numbers),
 // the scroll and the buttons change the model, and apply() copies it onto the
 // book. The book redraws from those numbers every frame.
 import { gsap } from 'gsap';
@@ -228,6 +228,174 @@ function mountCurl() {
   });
 }
 
+// ---------- Step 8: turning the pages ----------
+// This demo turns its sheets itself (one tween per sheet, like the book does),
+// so the page's own buttons can change the ease, the duration and the stagger.
+const EASES = ['none', 'power1.inOut', 'power2.inOut', 'power4.inOut'];
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+
+function easeCurve(name) {
+  const f = gsap.parseEase(name);
+  const pts = Array.from({ length: 41 }, (_, i) => {
+    const t = i / 40;
+    return `${(t * 100).toFixed(1)},${(56 - f(t) * 52).toFixed(1)}`;
+  });
+  return `M${pts.join(' L')}`;
+}
+
+function mountFlip() {
+  const section = document.getElementById('flip');
+  const plate = section.querySelector('.scrolly-plate');
+  const model = { sheets: [0, 0], ease: 'power2.inOut', duration: 1.4, stagger: 0.18 };
+  const demo = bookDemo(plate, {
+    apply(book) {
+      book.sheets[1].progress = model.sheets[0];
+      book.sheets[2].progress = model.sheets[1];
+    },
+  });
+  // A tweenable stand-in per sheet; its onUpdate copies the number onto the book.
+  const proxies = [0, 1].map((i) => ({
+    get progress() {
+      return model.sheets[i];
+    },
+    set progress(v) {
+      model.sheets[i] = v;
+    },
+  }));
+  const stop = () => proxies.forEach((p) => gsap.killTweensOf(p));
+  const turn = (i, to, delay = 0) =>
+    gsap.to(proxies[i], { progress: to, duration: model.duration, ease: model.ease, delay, overwrite: true, onUpdate: demo.sync });
+
+  // Timing: an ease picker with its curve, a duration slider and a turn button.
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '-4 -4 108 64');
+  svg.setAttribute('class', 'ease-curve');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.append(path);
+  const drawCurve = () => path.setAttribute('d', easeCurve(model.ease));
+  const easeButtons = EASES.map((name) => {
+    const b = el('button', { type: 'button', class: 'demo-choice', 'aria-pressed': String(name === model.ease), text: name });
+    b.addEventListener('click', () => {
+      model.ease = name;
+      easeButtons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      drawCurve();
+    });
+    return b;
+  });
+  drawCurve();
+  const duration = slider('Duration', { min: 0.4, max: 3, step: 0.1, value: 1.4, format: (v) => `${v.toFixed(1)}s` }, (v) => (model.duration = v));
+  const turnButton = el('button', { type: 'button', class: 'demo-action', text: 'Turn the page' });
+  turnButton.addEventListener('click', () => {
+    const open = model.sheets[0] > 0.5;
+    turn(0, open ? 0 : 1);
+    turnButton.textContent = open ? 'Turn the page' : 'Turn it back';
+  });
+  const timing = el(
+    'div',
+    { class: 'demo-group', 'data-for': 'timing' },
+    el('div', { class: 'ease-pick', role: 'group', 'aria-label': 'Ease' }, ...easeButtons),
+    svg,
+    duration.node,
+    turnButton,
+  );
+
+  // Riffle: jump across every sheet, each one starting a little after the last.
+  const stagger = slider('Gap between sheets', { min: 0, max: 0.6, step: 0.02, value: 0.18, format: (v) => `${v.toFixed(2)}s` }, (v) => (model.stagger = v));
+  const jump = (to) => {
+    const order = to === 1 ? [0, 1] : [1, 0];
+    order.forEach((i, k) => turn(i, to, k * model.stagger));
+  };
+  const toEnd = el('button', { type: 'button', class: 'demo-action', text: 'Jump to the last spread' });
+  const toStart = el('button', { type: 'button', class: 'demo-action', text: 'Back to the first' });
+  toEnd.addEventListener('click', () => jump(1));
+  toStart.addEventListener('click', () => jump(0));
+  const riffle = el('div', { class: 'demo-group', 'data-for': 'riffle' }, toEnd, toStart, stagger.node);
+  plate.querySelector('.demo-tools').append(timing, riffle);
+
+  let last = null;
+  return scrollChapter(section, {
+    stages: thirds(['sheets', 'timing', 'riffle'], [0.5, 0.5, 0.5], [
+      'Each sheet has one number: 0 on the right, 1 on the left.',
+      'Pick an ease and a duration, then turn the page.',
+      'Every sheet starts a little after the one before.',
+    ]),
+    update({ stage, local }) {
+      if (stage === 'sheets') {
+        stop();
+        model.sheets[0] = clamp01(local * 2.2 - 0.1);
+        model.sheets[1] = clamp01(local * 2.2 - 1.1);
+      } else if (stage !== last) {
+        // A fresh start for the buttons: the book closed back to spread 1.
+        stop();
+        model.sheets[0] = model.sheets[1] = 0;
+        turnButton.textContent = 'Turn the page';
+      }
+      last = stage;
+      demo.sync();
+    },
+  });
+}
+
+// ---------- Step 9: mouse and touch ----------
+function mountMouse() {
+  const section = document.getElementById('mouse');
+  const plate = section.querySelector('.scrolly-plate');
+  const note = plate.querySelector('.release-note');
+  const fill = plate.querySelector('.drag-fill');
+  const text = plate.querySelector('.drag-text');
+  const meter = plate.querySelector('.drag-meter');
+
+  const demo = bookDemo(plate, {
+    options: {
+      drag: true,
+      hover: true,
+      onRelease({ speed, progress, dir, finish, flick }) {
+        const through = Math.round((dir === 1 ? progress : 1 - progress) * 100);
+        const how = flick
+          ? `a flick at ${Math.abs(speed).toFixed(1)} (over 2.5)`
+          : `speed ${Math.abs(speed).toFixed(1)}, not a flick`;
+        note.textContent = `Let go at ${through}%, ${how}: the page ${finish ? 'finishes the turn' : 'falls back'}.`;
+      },
+    },
+    apply() {},
+  });
+
+  // The meter: how far through its turn the page in your hand is.
+  const rest = [0, 0]; // where each sheet last lay still, so we know which way it's going
+  gsap.ticker.add(() => {
+    const book = demo.book;
+    if (!book) return;
+    let shown = null;
+    [1, 2].forEach((s, i) => {
+      const p = book.sheets[s].progress;
+      if (p <= 0.0001 || p >= 0.9999) rest[i] = Math.round(p);
+      else shown = rest[i] === 0 ? p : 1 - p;
+    });
+    meter.dataset.state = shown === null ? 'idle' : shown > 0.5 ? 'past' : 'before';
+    fill.style.transform = `scaleX(${shown ?? 0})`;
+    text.textContent =
+      shown === null
+        ? book.current === 0
+          ? 'Drag the right-hand page'
+          : 'Drag either page'
+        : `${Math.round(shown * 100)}% turned: ${shown > 0.5 ? 'let go and it finishes' : 'let go and it falls back'}`;
+  });
+
+  const reset = el('button', { type: 'button', class: 'demo-action', text: 'Back to the first spread' });
+  reset.addEventListener('click', () => demo.book?.goTo(0));
+  plate.querySelector('.demo-tools').append(reset);
+
+  return scrollChapter(section, {
+    stages: thirds(['drag', 'flick', 'touch'], [0.5, 0.5, 0.5], [
+      'Drag the right-hand page to the left.',
+      'Try a short, fast flick.',
+      'With a mouse, the layers also lean toward it.',
+    ]),
+    update() {},
+  });
+}
+
 // Phones: the controls fold away behind one button, so the book keeps its room.
 function foldTools(plate) {
   const tools = plate.querySelector('.demo-tools');
@@ -244,5 +412,5 @@ function foldTools(plate) {
 
 export function mountBookChapters() {
   document.querySelectorAll('.scrolly-plate .demo-stage').forEach((s) => foldTools(s.closest('.scrolly-plate')));
-  return { layers: mountLayers(), parallax: mountParallax(), curl: mountCurl() };
+  return { layers: mountLayers(), parallax: mountParallax(), curl: mountCurl(), flip: mountFlip(), mouse: mountMouse() };
 }

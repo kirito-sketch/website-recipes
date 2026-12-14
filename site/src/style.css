@@ -1504,3 +1504,166 @@ section[data-chapter] > .scrolly-body {
 .scrolly-plate:has(.demo-stage) {
   background: var(--plate);
 }
+
+/* ---------- Steps 8 and 9: turning pages, by button and by hand ---------- */
+/* Each part of the turning demo shows only its own controls. */
+.demo-group {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  width: 100%;
+}
+.scrolly-plate[data-stage='timing'] .demo-group[data-for='timing'],
+.scrolly-plate[data-stage='riffle'] .demo-group[data-for='riffle'] {
+  display: flex;
+}
+.scrolly-plate[data-demo='flip'][data-stage='sheets'] .demo-tools,
+.scrolly-plate[data-demo='flip'][data-stage='sheets'] .tools-toggle {
+  display: none !important;
+}
+.ease-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.demo-choice,
+.demo-action {
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 10px;
+  border-radius: var(--radius-small);
+  border: 1px solid rgba(233, 220, 203, 0.3);
+  background: transparent;
+  color: var(--plate-ink);
+  cursor: pointer;
+}
+.demo-choice {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.demo-choice[aria-pressed='true'] {
+  background: rgba(233, 220, 203, 0.16);
+  border-color: rgba(233, 220, 203, 0.7);
+}
+.demo-action {
+  background: var(--plate-ink);
+  border-color: var(--plate-ink);
+  color: var(--plate);
+  font-weight: 600;
+}
+.demo-choice:hover {
+  border-color: var(--plate-ink);
+}
+.demo-action:hover {
+  background: #fff6ea;
+}
+.demo-choice:focus-visible,
+.demo-action:focus-visible {
+  outline: 2px solid var(--plate-ink);
+  outline-offset: 2px;
+}
+.ease-curve {
+  width: 72px;
+  height: 44px;
+  flex: none;
+  border-left: 1px solid rgba(233, 220, 203, 0.3);
+  border-bottom: 1px solid rgba(233, 220, 203, 0.3);
+}
+.ease-curve path {
+  fill: none;
+  stroke: var(--plate-ink);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The hand-turning demo: horizontal drags turn the page, vertical ones still scroll. */
+.scrolly-plate[data-demo='mouse'] .demo-book {
+  touch-action: pan-y;
+}
+.drag-meter {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: var(--radius-small);
+  background: rgba(34, 26, 22, 0.82);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--plate-ink);
+  pointer-events: none;
+}
+.drag-bar {
+  position: relative;
+  flex: 0 0 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(233, 220, 203, 0.18);
+  overflow: hidden;
+}
+.drag-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--plate-ink);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.drag-meter[data-state='past'] .drag-fill {
+  background: #e8a27f;
+}
+.drag-half {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--plate);
+}
+.release-note {
+  position: absolute;
+  z-index: 1;
+  left: 16px;
+  max-width: calc(100% - 32px);
+  bottom: 14px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-small);
+  background: rgba(34, 26, 22, 0.82);
+  font-size: 14px;
+  color: var(--plate-ink);
+  pointer-events: none;
+}
+.release-note:empty {
+  display: none;
+}
+@media (max-width: 900px) {
+  .drag-bar {
+    flex-basis: 72px;
+  }
+  .demo-group {
+    gap: 8px 10px;
+  }
+  .ease-pick {
+    gap: 4px;
+  }
+  .demo-choice {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .demo-action {
+    font-size: 13px;
+    padding: 5px 9px;
+  }
+  .ease-curve {
+    width: 44px;
+    height: 28px;
+  }
+  .drag-meter,
+  .release-note {
+    font-size: 12px;
+  }
+}
