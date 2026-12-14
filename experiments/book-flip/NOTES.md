@@ -446,3 +446,98 @@ open spread 3, and one left press goes back to spread 2. No errors.
 **Tooling note:** the dev server we started for screenshots has a time limit
 in this cloud environment and was stopped mid-session. The frames captured
 before it stopped were fine. Restarted it with a longer limit.
+
+---
+
+## Step f: Lights, shadows, paper, rounded corners, thickness, UI
+
+**What moved it forward:** "yes push it and do step f".
+
+**What we built:**
+1. **Real lighting.** The page material switched from Three's unlit
+   `MeshBasicMaterial` to the lit `MeshStandardMaterial` (roughness 0.85 = matte
+   paper). Because we built the layer code with `onBeforeCompile` from the
+   start (step b), this was a one-line swap: the layer and curl code didn't
+   change. The temporary fake shading from step d was deleted.
+   - Ambient light (warm, 1.1): shadows are never pitch black.
+   - Spot light (warm, intensity 140, above-left): a pool of light on the
+     table, and it casts the shadows.
+   - Directional fill (cool, 0.9, from the right): the far side of a curling
+     page isn't flat and dark.
+   - The curl's "normals" from step d now pay off: the bent page is lit
+     correctly along its curve.
+2. **Shadows that curl.** Three draws shadows in a separate pass with its own
+   simple material that knows nothing about our curl, so a curling page would
+   cast the shadow of a FLAT page. Fix: give each page a `customDepthMaterial`
+   with the same curl code, sharing the same values (`makeDepthMaterial`).
+   Beginner trap: this is easy to miss, because the page itself looks right.
+   Only the shadow is wrong.
+3. **Paper grain:** a small noise texture (speckles plus faint fibres) generated
+   in code, tiled and multiplied over the art. No image file is needed. A
+   slider controls the strength.
+4. **Rounded corners:** only the OUTER corners of the spread, like the
+   reference. The shader measures each pixel's distance to the rounded edge
+   and fades it out. "Alpha to coverage" turns that fade into smooth edges
+   without the sorting problems of real transparency. The shadow pass cuts
+   the same corners, so the shadows are rounded too.
+5. **Thickness:** a block of "page edges" under each half of the book (an
+   extruded rounded rectangle, 0.06 thick, cream). The pages sit on top.
+6. **UI:** thin arrow buttons left and right (hidden at the first/last spread),
+   dot pagination at the bottom (click to jump; jumping several spreads turns
+   the pages one after another, 0.18 s apart, so it riffles). The keyboard still
+   works. The buttons have accessible labels and visible focus outlines.
+7. **The camera fits the screen:** the distance is calculated from the screen
+   shape so the open book always fits across, with a minimum so a standing
+   page still fits vertically.
+8. **The test panel is closed by default;** press G to hide or show it. New
+   panel controls: light strengths and paper grain.
+
+**Dead end (our bug): pages mostly see-through.** The first lit screenshot
+showed only a strip of art around the edges, with the middle of every page
+transparent. Cause: in the rounded-corner code, the edge-softening width
+(`fwidth`) is exactly 0 in the flat middle of a page, and GLSL's `smoothstep(a, b, x)`
+is UNDEFINED when a equals b. The GPU returned garbage. Fix: never let the width
+reach 0 (`max(fwidth(d), 1e-4)`). Beginner trap worth a callout: it looked
+fine in our heads and broke only on the GPU.
+
+**Found on a phone-sized screen:** the right arrow sat on top of the page text.
+Fix: on tall, narrow screens (`max-aspect-ratio: 1/1`) the arrows move down
+into the bottom row beside the dots.
+**Known limitation:** on a phone held upright, the open book is small and the
+body text is tiny. Phase 1 is desktop-first; a phone layout (e.g. one page at
+a time) would be its own experiment.
+
+**Tested:**
+- Clicked through with a script: start → next (spread 2) → dot 3 → dot 1. The
+  arrow disabled states and the active dot are correct at each step, with no errors.
+- Phone-size (iPhone 13) render: no errors.
+- `npm run build` succeeds (the 680 kB JS is mostly Three.js; 183 kB gzipped).
+
+**Still open:**
+- Right-hand backgrounds for spreads 2 and 3 (mirrored placeholders now).
+- The "The Great Leap" headline.
+- Real fonts (Georgia is a placeholder).
+- Tuning by the designer's eye (move amounts, curl, lights) via the test
+  panel and the "copy layout + move values" button.
+
+## Deploy: Vercel
+
+**Prompt that moved it forward:** "deploy it on vercel, i have the project here but it is not coming up in vercel"
+
+**Why it was not showing up.** Two separate causes, both common:
+1. **Vercel looked in the wrong folder.** By default Vercel builds the *top* of the repo. Our repo's top folder has no `package.json` (the site lives in `experiments/book-flip`), so Vercel finds nothing to build and serves an empty or 404 page.
+2. **Vercel publishes the `main` branch.** Our work happens on a separate branch. Anything not merged into `main` only shows up as a "preview" deployment, not on the main link.
+
+**Fix in the repo.** A `vercel.json` at the top of the repo tells Vercel where the site is:
+- install: `npm ci --prefix experiments/book-flip`
+- build: `npm run build --prefix experiments/book-flip`
+- output folder: `experiments/book-flip/dist`
+
+Also added `"engines": {"node": ">=20.19"}` to `package.json`, because Vite 8 needs at least that Node version. (One-line reason: it stops a confusing build failure if Vercel ever picks an older Node.)
+
+**Tested:** copied only the files tracked by git into an empty folder (the same thing Vercel gets), ran exactly those install and build commands, served the result and opened it in a browser: the book rendered, with no errors and no missing images.
+
+**Beginner traps**
+- If you *also* set "Root Directory" to `experiments/book-flip` in the Vercel settings, that is fine too: Vercel then ignores the top-level `vercel.json` and detects Vite by itself. Pick one approach, do not mix half of each.
+- If the repo does not even appear in Vercel's "Import" list, that is a GitHub permission problem, not a code problem: Vercel's GitHub app has not been given access to that repo (GitHub settings, Applications, Vercel, Repository access).
+- `dist/` is in `.gitignore` on purpose. Vercel builds it fresh; never commit it.

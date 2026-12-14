@@ -1,9 +1,9 @@
 // One material that draws ALL the layers of ONE side of a page.
 //
-// We start from a standard Three.js material and inject our own shader code
-// (onBeforeCompile) instead of writing a shader from scratch. Reason: in step f
-// we switch the base to a lit material and get Three's lights and shadows for
-// free, without rewriting this layer code.
+// We start from Three's standard LIT material (MeshStandardMaterial) and inject
+// our own shader code (onBeforeCompile) instead of writing a shader from
+// scratch. Reason: we get Three's lights and shadows for free, and only replace
+// the parts we need (the curl and the layer stacking).
 //
 // For each layer the FRAGMENT shader:
 //  1. works out WHERE to read the image (layout: size + position fix-ups),
@@ -34,7 +34,6 @@ uniform float uCurl;
 uniform float uLead;
 uniform float uPageW;
 uniform float uPageH;
-varying vec3 vCurlNormal;
 vec3 curledPos;
 vec3 curledNormal;
 
@@ -60,6 +59,19 @@ void curlPage(vec3 p) {
 }
 `;
 
+// ROUNDED CORNERS: only the OUTER corners of a page are rounded (the spine side
+// stays square, like the reference). Returns the distance to the rounded edge:
+// negative = inside the page, positive = outside (cut away).
+const CORNER_GLSL = /* glsl */ `
+uniform float uCorner;
+float cornerDist(vec2 uv) {
+  vec2 p = vec2(uv.x * uPageW, uv.y * uPageH);            // position on the page in units
+  vec2 q = vec2(max(p.x - (uPageW - uCorner), 0.0),
+                max(max(uCorner - p.y, p.y - (uPageH - uCorner)), 0.0));
+  return length(q) - uCorner;
+}
+`;
+
 /**
  * @param textures  one texture per layer, back to front
  * @param options.back  true for the BACK of a sheet (a left-hand page once turned).
@@ -67,7 +79,15 @@ void curlPage(vec3 p) {
  */
 export function makePageMaterial(textures, { back = false } = {}) {
   const count = textures.length;
-  const material = new THREE.MeshBasicMaterial({ side: back ? THREE.BackSide : THREE.FrontSide });
+  const material = new THREE.MeshStandardMaterial({
+    side: back ? THREE.BackSide : THREE.FrontSide,
+    roughness: 0.85, // paper is matte
+    metalness: 0,
+    // Soft, smooth edges on the rounded corners: the corner mask is used as
+    // transparency, and "alpha to coverage" turns it into anti-aliased edges
+    // without the sorting problems of real transparency.
+    alphaToCoverage: true,
+  });
 
   // Values we can change from JavaScript while it runs.
   const uniforms = {
@@ -80,7 +100,9 @@ export function makePageMaterial(textures, { back = false } = {}) {
     uPageW: { value: 2 },
     uPageH: { value: 3 },
     uGutter: { value: 0.35 }, // darkening near the spine, like a real book's fold
-    uFakeShade: { value: 1 }, // temporary shading so the curl is visible before real lights (step f)
+    uCorner: { value: 0.12 }, // corner radius, in page units (page is 2 x 3)
+    uPaperTex: { value: PAPER_TEXTURE }, // fine paper grain
+    uPaperStrength: { value: 0.6 },
     uVisible: { value: new Array(count).fill(1) }, // 1 = show, 0 = hide (testing)
     // Per layer: (scale, shiftX, shiftY, moveFactor)
     uXform: { value: Array.from({ length: count }, () => new THREE.Vector4(1, 0, 0, 0)) },
@@ -97,7 +119,7 @@ export function makePageMaterial(textures, { back = false } = {}) {
     // the result to Three's position (begin_vertex) and normal steps.
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec2 vPageUv;\n${CURL_GLSL}`)
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvPageUv = uv;\ncurlPage(position);\nvCurlNormal = curledNormal;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvPageUv = uv;\ncurlPage(position);')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = curledNormal;')
       .replace('#include <begin_vertex>', 'vec3 transformed = curledPos;');
 
@@ -107,11 +129,14 @@ export function makePageMaterial(textures, { back = false } = {}) {
         '#include <common>',
         `#include <common>
 varying vec2 vPageUv;
-varying vec3 vCurlNormal;
 ${samplers}
 uniform float uParallax;
 uniform float uGutter;
-uniform float uFakeShade;
+uniform float uPageW;
+uniform float uPageH;
+uniform sampler2D uPaperTex;
+uniform float uPaperStrength;
+${CORNER_GLSL}
 uniform float uVisible[${count}];
 uniform vec4 uXform[${count}];
 
@@ -146,11 +171,15 @@ ${Array.from({ length: count - 1 }, (_, k) => `pageColour = addLayer(pageColour,
 // vPageUv.x is the distance from the spine (0) to the outer edge (1) on both sides.
 pageColour *= 1.0 - uGutter * (1.0 - smoothstep(0.0, 0.12, vPageUv.x));
 
-// TEMPORARY fake light so you can see the bend before step f adds real lights:
-// surfaces facing up-and-towards-us are brighter, ones turned away are darker.
-vec3 n = normalize(vCurlNormal) * (gl_FrontFacing ? 1.0 : -1.0);
-float shade = 0.55 + 0.45 * max(dot(n, normalize(vec3(-0.35, -0.3, 1.0))), 0.0);
-pageColour *= mix(1.0, shade, uFakeShade);
+// Paper grain: a tiling noise texture multiplied over everything, so the
+// flat digital art feels printed on paper.
+float grain = texture2D(uPaperTex, vPageUv * vec2(uPageW, uPageH) * 0.6).r;
+pageColour *= mix(1.0, grain, uPaperStrength);
+
+// Rounded outer corners: fade to transparent just outside the curve.
+float d = cornerDist(vPageUv);
+float aa = max(fwidth(d), 1e-4); // never 0: smoothstep with equal edges is undefined on the GPU
+diffuseColor.a = 1.0 - smoothstep(-aa, aa, d);
 
 diffuseColor.rgb = pageColour;
 `
@@ -160,3 +189,53 @@ diffuseColor.rgb = pageColour;
   material.userData.uniforms = uniforms;
   return material;
 }
+
+// SHADOWS: Three draws shadows in a separate pass with its own simple material
+// that knows nothing about our curl. Without this, a curling page would cast
+// the shadow of a FLAT page. So the shadow pass gets the same curl (sharing the
+// same values) and the same rounded corners.
+export function makeDepthMaterial(uniforms) {
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+  depth.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nvarying vec2 vPageUv;\n${CURL_GLSL}`)
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvPageUv = uv;\ncurlPage(position);')
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = curledNormal;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = curledPos;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec2 vPageUv;\nuniform float uPageW;\nuniform float uPageH;\n${CORNER_GLSL}`)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (cornerDist(vPageUv) > 0.0) discard;');
+  };
+  return depth;
+}
+
+// PAPER GRAIN: made once in code (no image file): random speckles plus faint
+// horizontal fibres, values around 1.0 so it only slightly darkens/lightens.
+function makePaperTexture() {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  for (let i = 0; i < size * size; i++) {
+    const v = 236 + Math.random() * 19; // mostly light grey to white
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.globalAlpha = 0.05;
+  for (let i = 0; i < 140; i++) {
+    ctx.strokeStyle = Math.random() > 0.5 ? '#000' : '#fff';
+    ctx.lineWidth = Math.random() * 1.2;
+    const y = Math.random() * size;
+    ctx.beginPath();
+    ctx.moveTo(Math.random() * size, y);
+    ctx.lineTo(Math.random() * size, y + (Math.random() - 0.5) * 6);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+const PAPER_TEXTURE = makePaperTexture();

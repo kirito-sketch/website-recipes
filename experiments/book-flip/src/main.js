@@ -13,26 +13,52 @@ import GUI from 'lil-gui';
 import { gsap } from 'gsap';
 import { SPREADS, LEFT_LAYERS, RIGHT_LAYERS, MOVE, layerUrl, layoutFor } from './pages.js';
 import { makeTextTexture } from './textLayer.js';
-import { makePageMaterial } from './pageMaterial.js';
+import { makePageMaterial, makeDepthMaterial } from './pageMaterial.js';
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft-edged shadows
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#141018');
 
 // Camera above the "table", looking down at an angle at the open book.
+// Its distance is worked out in resize() so the book fits any screen shape.
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-camera.position.set(0, 6.4, 5.2);
-camera.lookAt(0, 0.5, 0.1);
+const CAMERA_TARGET = new THREE.Vector3(0, 0.45, 0.1);
+const CAMERA_DIR = new THREE.Vector3(0, 5.9, 5.1).normalize(); // the viewing angle
 
+// Dark ground that catches the light and the book's shadow.
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(40, 40),
-  new THREE.MeshBasicMaterial({ color: '#221a2a' })
+  new THREE.MeshStandardMaterial({ color: '#2a2030', roughness: 1 })
 );
 ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
 scene.add(ground);
+
+// ---- Lights ----------------------------------------------------------------
+// Ambient: soft light from everywhere, so shadows are never pitch black.
+const ambient = new THREE.AmbientLight('#fff4e6', 1.1);
+scene.add(ambient);
+// Spot: the main light from above-left. Makes a pool of light on the table
+// and casts the shadows (including a turning page's shadow on the pages below).
+const spot = new THREE.SpotLight('#fff1dc', 140, 0, 0.55, 0.75, 2);
+spot.position.set(-2.5, 9, 3.5);
+spot.target.position.set(0.3, 0, 0);
+spot.castShadow = true;
+spot.shadow.mapSize.set(2048, 2048);
+spot.shadow.camera.near = 4;
+spot.shadow.camera.far = 20;
+spot.shadow.bias = -0.0003;
+spot.shadow.normalBias = 0.02;
+scene.add(spot, spot.target);
+// Fill: a cool, gentle light from the other side so the curl's far side isn't flat.
+const fill = new THREE.DirectionalLight('#cdd6ff', 0.9);
+fill.position.set(5, 5, -2);
+scene.add(fill);
 
 // ---- Textures ------------------------------------------------------------
 const loader = new THREE.TextureLoader();
@@ -76,6 +102,36 @@ const PAGE_H = 3;
 const geometry = new THREE.PlaneGeometry(PAGE_W, PAGE_H, 80, 24);
 geometry.translate(PAGE_W / 2, 0, 0); // left edge sits on the spine (x = 0)
 
+// PAGE BLOCK: the stack of page edges under each side of the open book, so the
+// book has thickness. Its outer corners are rounded to match the pages.
+const BLOCK_T = 0.06; // thickness
+const CORNER = 0.12;
+function pageBlock(side) {
+  // side = +1 for the right half, -1 for the left half
+  const w = PAGE_W;
+  const h = PAGE_H;
+  const r = CORNER;
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -h / 2);
+  shape.lineTo(w - r, -h / 2);
+  shape.quadraticCurveTo(w, -h / 2, w, -h / 2 + r);
+  shape.lineTo(w, h / 2 - r);
+  shape.quadraticCurveTo(w, h / 2, w - r, h / 2);
+  shape.lineTo(0, h / 2);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: BLOCK_T, bevelEnabled: false, curveSegments: 8 });
+  if (side < 0) geo.scale(-1, 1, 1);
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({ color: '#e4d6b8', roughness: 0.95, side: THREE.DoubleSide })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+scene.add(pageBlock(1), pageBlock(-1));
+
 const N = SPREADS.length;
 const sheetPlan = [
   { front: null, back: leftPages[0], progress: 1 }, // fixed left board
@@ -86,7 +142,13 @@ const sheets = sheetPlan.map((plan) => {
   const group = new THREE.Group();
   group.rotation.x = -Math.PI / 2; // lie flat, top of the art pointing away from us
   for (const mat of [plan.front, plan.back]) {
-    if (mat) group.add(new THREE.Mesh(geometry, mat));
+    if (!mat) continue;
+    const mesh = new THREE.Mesh(geometry, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    // The shadow pass must curl the page too (see makeDepthMaterial).
+    mesh.customDepthMaterial = makeDepthMaterial(mat.userData.uniforms);
+    group.add(mesh);
   }
   scene.add(group);
   return { ...plan, group };
@@ -96,7 +158,7 @@ const S = sheets.length;
 // Height of a sheet: on the right pile the top sheet is highest; once turned,
 // the most recently turned sheet is highest on the left pile. In between, glide.
 const GAP = 0.006; // tiny height difference between sheets so they don't flicker
-const BASE = 0.01; // a hair above the ground
+const BASE = BLOCK_T + 0.002; // a hair above the page block
 function sheetHeight(i, progress) {
   const right = BASE + (S - 1 - i) * GAP;
   const left = BASE + i * GAP;
@@ -111,7 +173,7 @@ const settings = {
   gutter: 0.35,
   curl: 1.2,
   lead: 0.15,
-  fakeShade: true,
+  paper: 0.6,
   wireframe: false,
 };
 let current = 0; // which spread is open (0 = spread 1)
@@ -139,7 +201,7 @@ function syncUniforms() {
       u.uCurl.value = settings.curl;
       u.uLead.value = settings.lead;
       u.uGutter.value = settings.gutter;
-      u.uFakeShade.value = settings.fakeShade ? 1 : 0;
+      u.uPaperStrength.value = settings.paper;
       mat.wireframe = settings.wireframe;
       mat.userData.layers.forEach((name, li) => {
         const l = layouts[mat.userData.spreadIndex][name];
@@ -166,18 +228,50 @@ function next() {
   if (current >= N - 1) return; // last spread
   turn(current + 1, 1);
   current++;
-  buildLayoutFolder();
+  onSpreadChange();
 }
 
 function prev() {
   if (current <= 0) return; // first spread
   turn(current, 0);
   current--;
-  buildLayoutFolder();
+  onSpreadChange();
+}
+
+// Jump to any spread (from the dots): turn the pages one after another with a
+// short stagger, so it riffles instead of all sheets moving at once.
+function goTo(target) {
+  const steps = target - current;
+  for (let k = 0; k < Math.abs(steps); k++) {
+    gsap.delayedCall(k * 0.18, steps > 0 ? next : prev);
+  }
+}
+
+// ---- Arrow buttons + dots ----------------------------------------------------
+const prevBtn = document.querySelector('.nav-prev');
+const nextBtn = document.querySelector('.nav-next');
+const dotsNav = document.querySelector('.dots');
+prevBtn.addEventListener('click', prev);
+nextBtn.addEventListener('click', next);
+const dots = SPREADS.map((s, k) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.setAttribute('aria-label', `Page ${k + 1}: ${s.title}`);
+  b.addEventListener('click', () => goTo(k));
+  dotsNav.appendChild(b);
+  return b;
+});
+
+function onSpreadChange() {
+  prevBtn.disabled = current === 0;
+  nextBtn.disabled = current === N - 1;
+  dots.forEach((d, k) => d.setAttribute('aria-current', k === current ? 'true' : 'false'));
+  buildLayoutFolder(); // test panel follows the open spread
 }
 
 // ---- Test panel ----------------------------------------------------------
-const gui = new GUI({ title: 'Book: spreads' });
+// Test panel (closed by default; press G to show/hide it).
+const gui = new GUI({ title: 'Book: test panel' }).close();
 gui.add({ prev }, 'prev').name('◀ previous spread (left arrow)');
 gui.add({ next }, 'next').name('next spread ▶ (right arrow)');
 gui.add(settings, 'duration', 0.4, 3, 0.05).name('turn duration (s)');
@@ -187,8 +281,13 @@ gui.add(settings, 'gutter', 0, 0.8, 0.01).name('spine shadow');
 const curlFolder = gui.addFolder('curl').close();
 curlFolder.add(settings, 'curl', 0, 4, 0.01).name('curl amount');
 curlFolder.add(settings, 'lead', 0, 0.5, 0.01).name('corner lead');
-curlFolder.add(settings, 'fakeShade').name('temporary shading');
+curlFolder.add(settings, 'paper', 0, 1, 0.01).name('paper grain');
 curlFolder.add(settings, 'wireframe').name('show mesh');
+
+const lightFolder = gui.addFolder('lights').close();
+lightFolder.add(ambient, 'intensity', 0, 3, 0.01).name('ambient');
+lightFolder.add(spot, 'intensity', 0, 400, 1).name('spot');
+lightFolder.add(fill, 'intensity', 0, 3, 0.01).name('fill');
 
 const moveFolder = gui.addFolder('parallax: move per layer').close();
 ALL.forEach((n) => moveFolder.add(move, n, -0.3, 0.3, 0.005));
@@ -206,7 +305,7 @@ function buildLayoutFolder() {
   });
   layoutFolder.close();
 }
-buildLayoutFolder();
+onSpreadChange();
 
 const textFolder = gui.addFolder('body text').close();
 textFolder.add(settings, 'glow', 0, 1, 0.01).name('glow strength').onChange((g) => {
@@ -237,17 +336,27 @@ function copyLayout() {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') next();
   if (e.key === 'ArrowLeft') prev();
+  if (e.key === 'g' || e.key === 'G') gui.show(gui._hidden);
 });
 
 // For automated screenshots/testing: lets a script pose the book exactly.
 window.__book = { sheets, next, prev, gsap };
 
 // ---- Render loop -----------------------------------------------------------
+// Fit the book to the screen: move the camera back far enough that the open
+// book (4 units wide, plus margin) fits across, with a minimum distance so a
+// page standing up mid-turn still fits vertically.
 function resize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
+  const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+  const needWidth = 4.9; // book + margin
+  const distForWidth = needWidth / 2 / (Math.tan(halfFov) * camera.aspect);
+  const dist = Math.max(distForWidth, 6.4);
+  camera.position.copy(CAMERA_TARGET).addScaledVector(CAMERA_DIR, dist);
+  camera.lookAt(CAMERA_TARGET);
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);

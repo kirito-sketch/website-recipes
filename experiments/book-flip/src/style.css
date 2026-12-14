@@ -11,3 +11,100 @@ body {
   width: 100vw;
   height: 100vh;
 }
+
+/* Arrow buttons: a thin hand-drawn-ish arrow on the dark background. */
+.nav {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 72px;
+  height: 72px;
+  padding: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #f3e7cf;
+  cursor: pointer;
+  transition: opacity 0.3s, background-color 0.2s;
+}
+.nav svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav:hover,
+.nav:focus-visible {
+  background: rgba(243, 231, 207, 0.08);
+}
+.nav:focus-visible {
+  outline: 2px solid #f3e7cf;
+  outline-offset: 2px;
+}
+.nav:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.nav-prev {
+  left: max(16px, 3vw);
+}
+.nav-next {
+  right: max(16px, 3vw);
+}
+
+/* Dot pagination along the bottom. */
+.dots {
+  position: fixed;
+  bottom: max(20px, 4vh);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+.dots button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.dots button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f3e7cf;
+  opacity: 0.35;
+  transition: opacity 0.3s, transform 0.3s;
+}
+.dots button[aria-current='true']::before {
+  opacity: 1;
+  transform: scale(1.3);
+}
+.dots button:focus-visible {
+  outline: 2px solid #f3e7cf;
+  border-radius: 50%;
+}
+
+/* Tall, narrow screens (phones held upright): the book doesn't fill the
+   height, so the side arrows would cover the page. Move them down to the
+   bottom row, either side of the dots. */
+@media (max-aspect-ratio: 1/1) {
+  .nav {
+    top: auto;
+    bottom: max(4px, 3vh);
+    transform: none;
+    width: 60px;
+    height: 60px;
+    padding: 14px;
+  }
+  .dots {
+    bottom: calc(max(4px, 3vh) + 16px);
+  }
+}
