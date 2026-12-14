@@ -452,6 +452,7 @@ export function createBook(canvas, options = {}) {
     [...leftPages, ...rightPages].forEach((m) => m.dispose());
     textures.forEach((t) => t.dispose());
     renderer.dispose();
+    renderer.forceContextLoss(); // give the browser its 3D slot back now, not whenever it gets round to it
   }
 
   return {

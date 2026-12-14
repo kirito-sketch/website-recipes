@@ -14,6 +14,7 @@ mountCards();
 // The 3D book is big (Three.js), so it loads after the text is on screen.
 import('./hero.js').then((m) => m.mountHeroBook());
 import('./anatomy.js').then((m) => m.mountAnatomy());
+import('./bookChapters.js').then((m) => m.mountBookChapters());
 
 const STORE_KEY = 'recipes.bookflip.done';
 const chapters = [...document.querySelectorAll('section[data-chapter]')];

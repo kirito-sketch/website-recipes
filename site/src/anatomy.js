@@ -7,10 +7,8 @@
 // its layers into one surface, so it can't pull them apart, and browsers only
 // allow a few 3D canvases at once. Same pictures, same layout numbers.
 import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { scrollChapter } from './scrolly.js';
 import { SPREADS, layerUrl, layoutFor } from '../../experiments/book-flip/src/pages.js';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const LEFT = ['background', 'midground', 'characters', 'foreground'];
 const RIGHT = ['background-right', 'headline', 'text'];
@@ -24,13 +22,12 @@ const NAMES = {
   text: 'text, drawn by code',
 };
 
-// Where each stage sits on the scroll, from 0 (start) to 1 (end).
-export const STAGES = {
-  spread: { at: 0.12, state: { turn: 0, tilt: 0, explode: 0 }, caption: 'An open book: one spread, two pages.' },
-  sheet: { at: 0.52, state: { turn: 0.75, tilt: 0.65, explode: 0 }, caption: 'One sheet lifting: page 2 on its front, page 3 on its back.' },
-  layers: { at: 0.92, state: { turn: 0, tilt: 1, explode: 1 }, caption: 'Each page pulled apart into its layers.' },
-};
-const stageAt = (p) => (p < 0.33 ? 'spread' : p < 0.7 ? 'sheet' : 'layers');
+// The three views, and where each sits on the scroll (0 = start, 1 = end).
+export const STAGES = [
+  { name: 'spread', from: 0, to: 0.33, rest: 0.3, state: { turn: 0, tilt: 0, explode: 0 }, caption: 'An open book: one spread, two pages.' },
+  { name: 'sheet', from: 0.33, to: 0.7, rest: 0.5, state: { turn: 0.75, tilt: 0.65, explode: 0 }, caption: 'One sheet lifting: page 2 on its front, page 3 on its back.' },
+  { name: 'layers', from: 0.7, to: 1, rest: 0.75, state: { turn: 0, tilt: 1, explode: 1 }, caption: 'Each page pulled apart into its layers.' },
+];
 
 function el(tag, cls, attrs = {}) {
   const n = document.createElement(tag);
@@ -94,62 +91,30 @@ export function mountAnatomy() {
   const plate = section?.querySelector('[data-demo="anatomy"]');
   if (!plate) return null;
   const book = buildBook(plate.querySelector('.anat-scene'));
-  const buttons = [...plate.querySelectorAll('.anat-steps button')];
-  const caption = plate.querySelector('.anat-caption');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   // The three numbers everything is drawn from, written as CSS variables.
-  const state = { ...STAGES.spread.state };
   // (Loop over our own three names: GSAP adds a hidden property of its own to the object.)
+  const state = { ...STAGES[0].state };
   const draw = () => {
     for (const k of ['turn', 'tilt', 'explode']) book.style.setProperty(`--${k}`, state[k].toFixed(4));
   };
-  draw();
 
-  // Scroll scrubs this timeline: hold, lift the sheet, hold, put it back, pull the layers apart, hold.
+  // Scroll scrubs this timeline: hold, lift the sheet to show its front (page 2),
+  // carry it over to show its back (page 3), put it back, pull the layers apart, hold.
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'power1.inOut' }, onUpdate: draw });
-  // The sheet lifts to show its front (page 2), then carries on over to show its back (page 3).
   tl.to(state, { turn: 0.3, tilt: 0.65, duration: 0.14 }, 0.16)
     .to(state, { turn: 0.75, duration: 0.14 }, 0.36)
     .to(state, { turn: 0, tilt: 1, duration: 0.1 }, 0.62)
     .to(state, { explode: 1, duration: 0.18 }, 0.72)
     .set({}, {}, 1);
 
-  let stage = 'spread';
-  function setStage(name) {
-    if (name === stage) return;
-    stage = name;
-    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stage === name)));
-    caption.textContent = STAGES[name].caption;
-    plate.dataset.stage = name;
-  }
-  plate.dataset.stage = stage;
-
-  const beats = section.querySelector('.beats');
-  const trigger = ScrollTrigger.create({
-    trigger: beats,
-    start: 'top 55%',
-    end: 'bottom 90%', // finish while the demo is still pinned
-    onUpdate(self) {
-      const name = stageAt(self.progress);
-      if (reduced.matches) {
-        // Reduced motion: jump between the three views, no in-between movement.
-        Object.assign(state, STAGES[name].state);
+  return scrollChapter(section, {
+    stages: STAGES,
+    update({ p, stage, reduced }) {
+      if (reduced) {
+        Object.assign(state, STAGES.find((s) => s.name === stage).state);
         draw();
-      } else {
-        gsap.to(tl, { progress: self.progress, duration: 0.5, ease: 'power2.out', overwrite: true });
-      }
-      setStage(name);
+      } else tl.progress(p);
     },
   });
-
-  // The buttons scroll the page to that part, so the text and the picture stay together.
-  buttons.forEach((b) =>
-    b.addEventListener('click', () => {
-      const y = trigger.start + (trigger.end - trigger.start) * STAGES[b.dataset.stage].at;
-      window.scrollTo({ top: y, behavior: reduced.matches ? 'auto' : 'smooth' });
-    })
-  );
-
-  return { trigger, state, timeline: tl };
 }

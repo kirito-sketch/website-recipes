@@ -126,15 +126,15 @@
 
             <div class="scrolly-demo">
               <div class="scrolly-pin">
-              <figure class="plate anat-plate" data-demo="anatomy">
+              <figure class="plate scrolly-plate" data-demo="anatomy">
                 <div class="anat-scene" aria-hidden="true"></div>
-                <figcaption class="anat-controls">
-                  <span class="anat-steps" role="group" aria-label="Show part of the book">
+                <figcaption class="demo-controls">
+                  <span class="scrolly-steps" role="group" aria-label="Show part of the book">
                     <button type="button" data-stage="spread" aria-pressed="true">Spread</button>
                     <button type="button" data-stage="sheet" aria-pressed="false">Sheet</button>
                     <button type="button" data-stage="layers" aria-pressed="false">Layers</button>
                   </span>
-                  <span class="anat-caption" aria-live="polite">An open book: one spread, two pages.</span>
+                  <span class="scrolly-caption" aria-live="polite">An open book: one spread, two pages.</span>
                 </figcaption>
               </figure>
               </div>
@@ -163,40 +163,152 @@
           </div>
         </section>
 
-        <section id="layers" data-chapter data-step data-title="The layers">
+        <section id="layers" class="scrolly" data-chapter data-step data-title="The layers">
           <div class="read">
             <p class="label">Step 5</p>
             <h2>Stacking the layers in one page</h2>
             <p class="summary">
-              The pictures are drawn on top of each other inside a single page, so they bend and move together as one
-              piece of paper.
+              The pictures are drawn on top of each other inside a single page, so they bend and move together as one piece of paper.
             </p>
           </div>
-          <div class="demo"><div class="plate"><p class="plate-note">Demo: switch each layer on and off.</p></div></div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="build">
+                <h3>Built from the bottom up</h3>
+                <p>Every page starts with its <strong>background</strong>, the picture furthest away. On top go see-through pictures: the <strong>midground</strong>, then the <strong>characters</strong>, then the <strong>foreground</strong>, closest to you. The words page works the same way, with its own background, the title and the text.</p>
+                <p>The code mixes them in order, like sheets of tracing paper: wherever a layer is see-through, you see the one below. Scroll, and watch the page build up.</p>
+              </div>
+              <div class="beat" data-stage="one">
+                <h3>One page, not a pile of cards</h3>
+                <p>You could make each layer its own flat card and float the cards above each other. That falls apart the moment the paper bends: the cards stay flat and come away from the page.</p>
+                <p>Instead, all the layers are stacked inside one surface, in the <strong>shader</strong>: the small program on the graphics card that decides the colour of every pixel. When the page curls, every layer curls with it.</p>
+              </div>
+              <div class="beat" data-stage="toggle">
+                <h3>Try it: switch layers off</h3>
+                <p>Use the buttons under the book. Switching a layer off is the quickest way to check a new picture. Is it really see-through? Is it in the right place?</p>
+                <p>If a page has no picture for a layer (my second spread has no title picture yet), the code uses an empty, see-through one, so every page runs the same code.</p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+                <figure class="plate scrolly-plate" data-demo="layers">
+                  <div class="demo-stage" aria-hidden="true"></div>
+                  <figcaption class="demo-controls">
+                    <span class="scrolly-steps" role="group" aria-label="Show part of the demo">
+                    <button type="button" data-stage="build" aria-pressed="true">Build up</button>
+                    <button type="button" data-stage="one" aria-pressed="false">Bend</button>
+                    <button type="button" data-stage="toggle" aria-pressed="false">Switch off</button>
+                    </span>
+                    <div class="demo-tools"></div>
+                    <span class="scrolly-caption" aria-live="polite"></span>
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
         </section>
 
-        <section id="parallax" data-chapter data-step data-title="The parallax">
+        <section id="parallax" class="scrolly" data-chapter data-step data-title="The parallax">
           <div class="read">
             <p class="label">Step 6</p>
             <h2>Near things move more than far things</h2>
             <p class="summary">
-              Each layer slides by a different amount while the page moves. The difference between them is what your
-              eye reads as depth.
+              Each layer slides by a different amount while the page moves. The difference between them is what your eye reads as depth.
             </p>
           </div>
-          <div class="demo"><div class="plate"><p class="plate-note">Demo: set how far each layer moves.</p></div></div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="slide">
+                <h3>Each layer slides its own amount</h3>
+                <p>As the page moves, each layer slides sideways inside it by its own amount, called its <strong>move factor</strong>. Far layers barely move. Near ones move a lot.</p>
+                <p>Mine, as a share of the page width: background 0.03, midground 0.10, characters 0.20, foreground 0.32. Scroll, and watch the page lift.</p>
+              </div>
+              <div class="beat" data-stage="flat">
+                <h3>Depth is in the difference</h3>
+                <p>Now every layer moves by the same amount. The picture slides as one piece and looks flat again, like a sticker.</p>
+                <p>This was my mistake at first. My numbers were small and close together (0.02 to 0.12), so nobody could tell the layers were separate, and raising them all equally didn't help. The far layer has to almost stay put while the near one moves a lot.</p>
+              </div>
+              <div class="beat" data-stage="hover">
+                <h3>The layers lean toward the mouse</h3>
+                <p>When nothing is turning, the layers still lean a little as the mouse moves over the book, each by its own move factor. It shows the picture is made of layers before anyone turns a page.</p>
+                <p>Move your mouse over the book. Until you do, the demo moves a pretend mouse in a slow circle. Phones have no hover, so on a phone the real book stays still.</p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+                <figure class="plate scrolly-plate" data-demo="parallax">
+                  <div class="demo-stage" aria-hidden="true"></div>
+                  <figcaption class="demo-controls">
+                    <span class="scrolly-steps" role="group" aria-label="Show part of the demo">
+                    <button type="button" data-stage="slide" aria-pressed="true">Different</button>
+                    <button type="button" data-stage="flat" aria-pressed="false">All the same</button>
+                    <button type="button" data-stage="hover" aria-pressed="false">Mouse</button>
+                    </span>
+                    <div class="demo-tools"></div>
+                    <span class="scrolly-caption" aria-live="polite"></span>
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
         </section>
 
-        <section id="curl" data-chapter data-step data-title="The page curl">
+        <section id="curl" class="scrolly" data-chapter data-step data-title="The page curl">
           <div class="read">
             <p class="label">Step 7</p>
             <h2>Bending the paper</h2>
             <p class="summary">
-              The page is a sheet of thin strips that bend into a curve as it turns. No 3D software, just a few lines
-              of maths that run on the graphics card.
+              The page is a sheet of thin strips that bend into a curve as it turns. No 3D software, just a few lines of maths that run on the graphics card.
             </p>
           </div>
-          <div class="demo"><div class="plate"><p class="plate-note">Demo: drag the curl and see the strips.</p></div></div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="card">
+                <h3>A stiff card first</h3>
+                <p>The simplest turn swings the page around the spine like a stiff card. It works, but it doesn't look like paper.</p>
+                <p>Scroll, and the card turns.</p>
+              </div>
+              <div class="beat" data-stage="arc">
+                <h3>Bend it along an arc</h3>
+                <p>To bend, the page needs joints. It's made of 80 thin strips across and 24 rows down. The lines you see now are those strips.</p>
+                <p>Each strip gets its own angle: the outer edge lifts early and the part by the spine lifts late. In between, the angle changes evenly, so the page bends along a circular arc. Every point is placed by walking along that arc, so the paper never stretches.</p>
+                <p>All of it comes from one number, the <strong>flip progress</strong>, from 0 (flat on the right) to 1 (flat on the left). GSAP animates that number, and the shader does the bending.</p>
+              </div>
+              <div class="beat" data-stage="lead">
+                <h3>Let the corner lead</h3>
+                <p>Real paper rarely folds in a perfectly straight line. A small <strong>corner lead</strong> lifts the near corner a little before the far one, so the fold runs slightly diagonally.</p>
+                <p>Keep it small: mine is 0.15. Try the sliders to see what too much looks like.</p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+                <figure class="plate scrolly-plate" data-demo="curl">
+                  <div class="demo-stage" aria-hidden="true"></div>
+                  <figcaption class="demo-controls">
+                    <span class="scrolly-steps" role="group" aria-label="Show part of the demo">
+                    <button type="button" data-stage="card" aria-pressed="true">Stiff card</button>
+                    <button type="button" data-stage="arc" aria-pressed="false">Arc</button>
+                    <button type="button" data-stage="lead" aria-pressed="false">Corner lead</button>
+                    </span>
+                    <div class="demo-tools"></div>
+                    <span class="scrolly-caption" aria-live="polite"></span>
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
         </section>
 
         <section id="flip" data-chapter data-step data-title="Turning pages">
