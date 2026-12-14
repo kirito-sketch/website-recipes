@@ -46,7 +46,7 @@ async function open(options) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
-  await page.goto(URL);
+  await page.goto(`${URL}book-flip/`);
   await page.evaluate(() => document.fonts.ready);
   return { page, errors, context };
 }
@@ -460,8 +460,18 @@ console.log('desktop 1440x900');
     await page.waitForTimeout(1400);
   });
 
-  await check('the full-screen link goes to /book/', async () =>
-    assert.equal(await page.locator('.hero-full').getAttribute('href'), '/book/'));
+  await check('the full-screen link goes to /book-flip/demo/', async () =>
+    assert.equal(await page.locator('.hero-full').getAttribute('href'), '/book-flip/demo/'));
+
+  await check('the switcher lists every recipe, with this one marked, and links home', async () => {
+    const menu = page.locator('.toc-side .recipe-menu');
+    await menu.locator('summary').click();
+    const links = menu.locator('a');
+    assert.deepEqual(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['/book-flip/', '/watercolor-scroll/']);
+    assert.equal(await menu.locator('a[aria-current="page"]').getAttribute('href'), '/book-flip/');
+    assert.equal(await page.locator('.toc-side .series-home').getAttribute('href'), '/');
+    await menu.locator('summary').click();
+  });
 
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/desktop.png`, fullPage: true });
@@ -554,7 +564,7 @@ console.log('reduced motion');
 }
 
 // ---------- The full-screen book ----------
-console.log('full-screen book (/book/)');
+console.log('full-screen book (/book-flip/demo/)');
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
@@ -563,14 +573,14 @@ console.log('full-screen book (/book/)');
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
-  await page.goto(`${URL}book/`);
+  await page.goto(`${URL}book-flip/demo/`);
 
   await check('the book fills the screen, with arrows, 3 dots and a way back', async () => {
     await page.locator('.dots button').nth(2).waitFor();
     const box = await page.locator('#scene').boundingBox();
     assert.equal(Math.round(box.width), 1440);
     assert.equal(Math.round(box.height), 900);
-    assert.equal(await page.locator('.back').getAttribute('href'), '/');
+    assert.equal(await page.locator('.back').getAttribute('href'), '/book-flip/');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(800);
     const png = await page.locator('#scene').screenshot({ timeout: 15000 });
@@ -584,7 +594,40 @@ console.log('full-screen book (/book/)');
 
   await page.waitForTimeout(1400);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/book.png` });
-  await check('no console errors or missing files (/book/)', async () => assert.deepEqual(errors, []));
+  await check('no console errors or missing files (/book-flip/demo/)', async () => assert.deepEqual(errors, []));
+  await context.close();
+}
+
+// ---------- The series: home page and the in-progress recipe ----------
+console.log('home and recipe list');
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+  await page.goto(URL);
+
+  await check('home says what the site is for and lists both recipes', async () => {
+    assert.match(await page.locator('h1').textContent(), /Rebuild the websites you love/);
+    const cards = page.locator('.recipe-card');
+    assert.equal(await cards.count(), 2);
+    assert.deepEqual(await cards.locator('.recipe-link').evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['/book-flip/', '/watercolor-scroll/']);
+    await page.waitForLoadState('networkidle');
+    const loaded = await cards.locator('img').evaluateAll((imgs) => imgs.map((i) => i.complete && i.naturalWidth));
+    assert.deepEqual(loaded, [960, 960]);
+  });
+
+  await check('the in-progress recipe page opens, with the switcher', async () => {
+    await page.locator('.recipe-link[href="/watercolor-scroll/"]').click();
+    await page.waitForURL(/watercolor-scroll/);
+    assert.match(await page.locator('h1').textContent(), /paints itself/);
+    assert.equal(await page.locator('.recipe-menu a[aria-current="page"]').getAttribute('href'), '/watercolor-scroll/');
+  });
+
+  await check('no console errors or missing files (home)', async () => assert.deepEqual(errors, []));
   await context.close();
 }
 

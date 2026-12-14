@@ -9,9 +9,11 @@ import '@fontsource/dm-mono/latin-500.css';
 import './style.css';
 import { mountCards } from './cards.js';
 import { mountTrap } from './trap.js';
+import { mountSwitcher } from './switcher.js';
 
 // Brief form, prompt cards, "words that work", glossary (all filled from the brief).
 mountCards();
+mountSwitcher('book-flip');
 mountTrap(); // step 3: before and after the checkerboard clean-up
 // The 3D book is big (Three.js), so it loads after the text is on screen.
 import('./hero.js').then((m) => m.mountHeroBook());

@@ -1870,3 +1870,181 @@ code {
     padding: 14px;
   }
 }
+
+/* ---------- The series: switcher and home page ---------- */
+/* Switcher: the series name, then a small menu of every recipe. */
+.switcher {
+  margin: 0 0 20px;
+  font-size: 15px;
+}
+.series-home {
+  display: block;
+  color: var(--muted);
+  text-decoration: none;
+  margin-bottom: 6px;
+}
+.series-home:hover {
+  color: var(--ink);
+}
+.recipe-menu summary {
+  cursor: pointer;
+  color: var(--accent);
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.recipe-menu summary::-webkit-details-marker {
+  display: none;
+}
+/* A small chevron that turns when the menu opens. */
+.recipe-menu summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s;
+}
+.recipe-menu[open] summary::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+.recipe-menu ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-button);
+}
+.recipe-menu a {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.recipe-menu a:hover {
+  background: var(--paper);
+}
+.recipe-menu a[aria-current='page'] {
+  font-weight: 600;
+  background: var(--paper);
+}
+.recipe-num {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+/* Home page: one centred column, then the recipe cards side by side. */
+.home-main {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 72px 40px 64px;
+}
+.home-intro {
+  max-width: 760px;
+  margin-bottom: 72px;
+}
+.home-intro h1 {
+  max-width: 18ch;
+  margin-bottom: 28px;
+}
+.home-intro .lede {
+  font-size: 22px;
+  line-height: 1.55;
+}
+.home-recipes,
+.home-how {
+  padding-top: 40px;
+  border-top: 1px solid var(--rule);
+  margin-bottom: 72px;
+}
+.recipe-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 40px;
+}
+.recipe-card p {
+  margin: 0 0 10px;
+}
+.recipe-link {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+  margin-bottom: 12px;
+}
+.recipe-link img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background: var(--plate);
+  box-shadow: 0 24px 48px -28px rgba(50, 25, 10, 0.5);
+  margin-bottom: 18px;
+  transition: transform 0.25s ease;
+}
+.recipe-link:hover img {
+  transform: translateY(-3px);
+}
+.recipe-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.recipe-status {
+  color: var(--muted);
+}
+.recipe-title {
+  display: block;
+  font-family: var(--font-head);
+  font-weight: 620;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.recipe-link:hover .recipe-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.recipe-small {
+  font-size: 15px;
+  color: var(--muted);
+}
+.how-list {
+  max-width: 760px;
+  padding-left: 1.2em;
+}
+.how-list li {
+  margin-bottom: 12px;
+  padding-left: 4px;
+}
+.how-list li::marker {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+.switcher-top {
+  margin-bottom: 48px;
+}
+.switcher-top .recipe-menu {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .recipe-link img {
+    transition: none;
+  }
+}
+@media (max-width: 900px) {
+  .home-main {
+    padding: 40px 20px;
+  }
+}

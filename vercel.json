@@ -3,5 +3,10 @@
   "installCommand": "npm ci --prefix site",
   "buildCommand": "npm run build --prefix site",
   "outputDirectory": "site/dist",
-  "framework": null
+  "framework": null,
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/book", "destination": "/book-flip/demo/", "permanent": true },
+    { "source": "/book/", "destination": "/book-flip/demo/", "permanent": true }
+  ]
 }
