@@ -64,7 +64,10 @@ export function makePageMaterial(textures) {
 
   // Values we can change from JavaScript while it runs.
   const uniforms = {
-    uProgress: { value: 0 }, // flip progress, 0 (flat) to 1 (turned)
+    uProgress: { value: 0 }, // flip progress, 0 (flat) to 1 (turned): drives the curl
+    // Parallax amount, kept separate from the curl so the page UNDER a turning
+    // page can settle its layers (-1 -> 0) while it stays flat. Usually = progress.
+    uParallax: { value: 0 },
     uCurl: { value: 1.2 }, // 0 = stiff card, higher = curlier
     uLead: { value: 0.15 }, // near corner leads the turn
     uPageW: { value: 2 },
@@ -100,7 +103,7 @@ export function makePageMaterial(textures) {
 varying vec2 vPageUv;
 varying vec3 vCurlNormal;
 ${samplers}
-uniform float uProgress;
+uniform float uParallax;
 uniform float uFakeShade;
 uniform vec3 uPaper;
 uniform float uVisible[${LAYER_COUNT}];
@@ -109,7 +112,7 @@ uniform vec4 uXform[${LAYER_COUNT}];
 // Where on the layer image this point of the page should read from.
 vec2 layerUv(vec4 xf) {
   vec2 uv = (vPageUv - 0.5 - xf.yz) / xf.x + 0.5; // undo size + position fix-ups
-  uv.x += xf.w * uProgress;                       // parallax slide
+  uv.x += xf.w * uParallax;                       // parallax slide
   return uv;
 }
 

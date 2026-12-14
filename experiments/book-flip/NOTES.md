@@ -318,3 +318,57 @@ lands flat on the left.
 
 **Panel additions:** curl amount, corner lead, temporary shading on/off, and
 "show mesh" (wireframe) to see the strips the page bends along.
+
+---
+
+## Step e: A real book, with page turns animated by GSAP
+
+**What moved it forward:** "yes push it and do step e".
+
+**What we built:**
+- **All 3 pages are real sheets**, stacked. Page 1 is on top. Each sheet has its
+  own `progress` (0 = on the right pile, 1 = turned onto the left pile).
+- **GSAP animates one sheet's progress per turn** (`gsap.to(sheet, { progress: 1 })`,
+  1.4 s, `power2.inOut` easing). Right arrow = next page, left arrow =
+  previous page. The test panel has the same two buttons plus a duration slider.
+- **Stacking heights:** sheets are 0.006 units apart so they don't flicker
+  (z-fighting). On the right pile the top sheet is highest; on the left pile the
+  most recently turned sheet is highest. A turning sheet glides between the two.
+- **"Reveal settle" parallax (new idea, beyond the brief):** the page UNDER a
+  turning page starts with its layers offset, and they glide into place as the
+  page above lands. So the reveal feels alive, not just the page leaving.
+  - Implementation: split the shader's single "progress" into two values:
+    `uProgress` (drives the curl) and `uParallax` (drives the layer slide).
+  - For each sheet: parallax = its own progress − (1 − progress of the sheet
+    above it).
+  - Both movements flow the same way (left, toward the spine), so they read as
+    one motion.
+
+**Technical choices (one line each):**
+- **One tween per sheet with `overwrite: true`:** pressing quickly starts the
+  next sheet while the last is still in the air (like riffling a real book),
+  and reversing mid-turn takes over smoothly instead of jumping.
+- **GSAP animates a plain JavaScript number,** and the render loop copies it
+  into the shader every frame. GSAP doesn't need to know anything about
+  Three.js.
+- **Same geometry shared by all sheets,** with a different material per sheet:
+  less memory, and the curl lives in the shader anyway.
+- **`window.__book` exposes the sheets** so test scripts can pose the book at
+  exact moments (used for the screenshots). Harmless; can be removed later.
+
+**Tested:**
+- Posed both turns at 21 points each: page 1 turns and reveals page 2; page 2
+  turns and reveals page 3.
+- Two fast right-arrow presses → both sheets end at progress 1. Then one left
+  press → page 2 comes back. No errors.
+
+**What didn't work / found problems:**
+- **Screenshot GIF glitch (our tooling, not the site):** resizing an animated
+  image AFTER joining the frames flattened it to 1 frame. Resize frames first,
+  then join.
+- **Known limitation:** if two sheets are mid-air at once (very fast clicks),
+  their heights cross over halfway and they could briefly pass through each
+  other. Not seen in tests; watch for it.
+- **The left page is a big blank cream rectangle.** It's the back of the turned
+  sheet (plain paper, as decided in step 0). It works, but it looks empty.
+  Design question for step f.

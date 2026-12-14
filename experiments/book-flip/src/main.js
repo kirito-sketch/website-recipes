@@ -1,6 +1,5 @@
-// Step d: the page CURLS as it turns (bent in the vertex shader), and the layers
-// still slide inside it (parallax from step c).
-// Drag "flip progress" (or left/right arrow keys, or space to play).
+// Step e: a real book. All pages are stacked sheets; GSAP animates each sheet's
+// own flip progress. Right arrow = next page, left arrow = previous page.
 import * as THREE from 'three';
 import GUI from 'lil-gui';
 import { gsap } from 'gsap';
@@ -59,24 +58,55 @@ const geometry = new THREE.PlaneGeometry(PAGE_W, PAGE_H, 80, 24);
 geometry.translate(PAGE_W / 2, 0, 0); // left edge sits on the spine (x = 0)
 
 const materials = PAGES.map((p) => makePageMaterial(loadPageTextures(p)));
-const page = new THREE.Mesh(geometry, materials[0]);
-page.rotation.x = -Math.PI / 2; // lie flat, top of the art pointing away from us
-page.position.y = 0.01; // a hair above the ground so they don't flicker
-scene.add(page);
+
+// One sheet per page, stacked. Sheet 0 (page 1) is on top of the pile.
+// Each sheet has its own flip progress, animated by GSAP.
+const GAP = 0.006; // tiny height difference between sheets so they don't flicker
+const BASE = 0.01; // a hair above the ground
+const N = PAGES.length;
+const sheets = PAGES.map((p, i) => {
+  const mesh = new THREE.Mesh(geometry, materials[i]);
+  mesh.rotation.x = -Math.PI / 2; // lie flat, top of the art pointing away from us
+  scene.add(mesh);
+  return { mesh, progress: 0 };
+});
+
+// Height of a sheet: on the right pile the top sheet is highest; once turned,
+// the most recently turned sheet is highest on the left pile. In between, glide.
+function sheetHeight(i, progress) {
+  const right = BASE + (N - 1 - i) * GAP;
+  const left = BASE + i * GAP;
+  return right + (left - right) * progress;
+}
 
 // ---- Live settings (start from pages.js, changed by the panel) ------------
-const settings = { page: 1, progress: 0, glow: 0.85, curl: 1.2, lead: 0.15, fakeShade: true, wireframe: false };
+const settings = {
+  duration: 1.4, // seconds per page turn
+  reveal: 1, // how much the page underneath "settles" as it's revealed (0 = off)
+  glow: 0.85,
+  curl: 1.2,
+  lead: 0.15,
+  fakeShade: true,
+  wireframe: false,
+};
+let current = 0; // which page is showing on the right (0 = page 1)
 const move = { ...MOVE };
 const layouts = PAGES.map((p) => Object.fromEntries(ALL_LAYERS.map((n) => [n, layoutFor(p, n)])));
 const show = Object.fromEntries(ALL_LAYERS.map((n) => [n, true]));
 
-const current = () => settings.page - 1;
-
-// Copy the live settings into every page material's shader values.
+// Copy the live settings into every sheet's shader values.
 function syncUniforms() {
-  materials.forEach((m, pi) => {
+  sheets.forEach((sheet, pi) => {
+    const m = sheet.mesh.material;
     const u = m.userData.uniforms;
-    u.uProgress.value = settings.progress;
+    // Curl follows the sheet's own progress.
+    u.uProgress.value = sheet.progress;
+    // Parallax: the sheet's own turn, minus a "settling" offset while the sheet
+    // above it is still covering it. When the sheet above lands, that offset
+    // reaches 0 and the layers glide into place.
+    const above = pi === 0 ? 1 : sheets[pi - 1].progress;
+    u.uParallax.value = sheet.progress - (1 - above) * settings.reveal;
+    sheet.mesh.position.y = sheetHeight(pi, sheet.progress);
     u.uCurl.value = settings.curl;
     u.uLead.value = settings.lead;
     u.uFakeShade.value = settings.fakeShade ? 1 : 0;
@@ -89,20 +119,38 @@ function syncUniforms() {
   });
 }
 
-function setPage(n) {
-  settings.page = n;
-  page.material = materials[n - 1];
+// ---- Turning pages (GSAP) -------------------------------------------------
+// Each sheet animates on its own, so clicking quickly just starts the next
+// sheet while the previous one is still in the air (like riffling a book).
+function turn(i, to) {
+  gsap.to(sheets[i], {
+    progress: to,
+    duration: settings.duration,
+    ease: 'power2.inOut',
+    overwrite: true, // if this sheet was already moving, take over smoothly
+  });
+}
+
+function next() {
+  if (current >= N - 1) return; // last page: nothing left to turn
+  turn(current, 1);
+  current++;
   buildLayoutFolder();
-  gui.controllersRecursive().forEach((c) => c.updateDisplay());
+}
+
+function prev() {
+  if (current <= 0) return; // first page
+  current--;
+  turn(current, 0);
+  buildLayoutFolder();
 }
 
 // ---- Test panel ----------------------------------------------------------
-const gui = new GUI({ title: 'Step d: curl' });
-gui.add(settings, 'page', { '1: The Forest Path': 1, '2: The Great Leap': 2, '3: Coming Home': 3 })
-  .name('page')
-  .onChange(setPage);
-gui.add(settings, 'progress', 0, 1, 0.001).name('flip progress').listen();
-gui.add({ play: () => playPreview() }, 'play').name('▶ play 0 → 1 → 0');
+const gui = new GUI({ title: 'Step e: page turns' });
+gui.add({ prev }, 'prev').name('◀ previous page (left arrow)');
+gui.add({ next }, 'next').name('next page ▶ (right arrow)');
+gui.add(settings, 'duration', 0.4, 3, 0.05).name('turn duration (s)');
+gui.add(settings, 'reveal', 0, 2, 0.05).name('reveal settle');
 
 const curlFolder = gui.addFolder('curl');
 curlFolder.add(settings, 'curl', 0, 4, 0.01).name('curl amount');
@@ -116,10 +164,10 @@ ALL_LAYERS.forEach((n) => moveFolder.add(move, n, -0.3, 0.3, 0.005));
 let layoutFolder;
 function buildLayoutFolder() {
   if (layoutFolder) layoutFolder.destroy();
-  layoutFolder = gui.addFolder(`layout fixes: page ${settings.page}`);
+  layoutFolder = gui.addFolder(`layout fixes: page ${current + 1}`);
   ALL_LAYERS.forEach((n) => {
     const f = layoutFolder.addFolder(n).close();
-    const l = layouts[current()][n];
+    const l = layouts[current][n];
     f.add(l, 'scale', 0.4, 1.5, 0.005);
     f.add(l, 'x', -0.5, 0.5, 0.005);
     f.add(l, 'y', -0.5, 0.5, 0.005);
@@ -152,21 +200,14 @@ function copyLayout() {
   );
 }
 
-// Preview: GSAP animates the progress value there and back.
-function playPreview() {
-  gsap.killTweensOf(settings);
-  settings.progress = 0;
-  gsap.to(settings, { progress: 1, duration: 1.4, ease: 'power2.inOut', yoyo: true, repeat: 1 });
-}
-
-// Keys: 1-3 pick a page, left/right arrows nudge the progress, space plays.
+// Keys: right arrow = next page, left arrow = previous page.
 window.addEventListener('keydown', (e) => {
-  const n = Number(e.key);
-  if (n >= 1 && n <= 3) setPage(n);
-  if (e.key === 'ArrowRight') settings.progress = Math.min(1, settings.progress + 0.05);
-  if (e.key === 'ArrowLeft') settings.progress = Math.max(0, settings.progress - 0.05);
-  if (e.key === ' ') playPreview();
+  if (e.key === 'ArrowRight') next();
+  if (e.key === 'ArrowLeft') prev();
 });
+
+// For automated screenshots/testing: lets a script pose the book exactly.
+window.__book = { sheets, next, prev, gsap };
 
 // ---- Render loop -----------------------------------------------------------
 function resize() {
