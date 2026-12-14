@@ -202,7 +202,7 @@ console.log('desktop 1440x900');
       .catch(async () => {
         throw new Error(`${label}: --${name} is ${await anatVar(name)}`);
       });
-  const pressed = () => page.locator('.anat-steps button[aria-pressed="true"]').getAttribute('data-stage');
+  const pressed = () => page.locator('#anatomy .scrolly-steps button[aria-pressed="true"]').getAttribute('data-stage');
 
   await check('step 2 demo: the book is built from the real pictures', async () => {
     await page.locator('.anat-book').waitFor();
@@ -214,33 +214,101 @@ console.log('desktop 1440x900');
   });
 
   await check('step 2 demo: Sheet lifts the sheet, Layers pulls the pages apart', async () => {
-    await page.locator('.anat-steps button[data-stage="sheet"]').click();
+    await page.locator('#anatomy .scrolly-steps button[data-stage="sheet"]').click();
     await waitVar('turn', 'v > 0.6', 'sheet');
     assert.equal(await pressed(), 'sheet', 'sheet button pressed');
-    await page.locator('.anat-steps button[data-stage="layers"]').click();
+    await page.locator('#anatomy .scrolly-steps button[data-stage="layers"]').click();
     await waitVar('explode', 'v > 0.95', 'layers');
     assert.ok((await anatVar('turn')) < 0.01, `turn is ${await anatVar('turn')}`);
     assert.equal(await pressed(), 'layers', 'layers button pressed');
-    await page.locator('.anat-steps button[data-stage="spread"]').click();
+    await page.locator('#anatomy .scrolly-steps button[data-stage="spread"]').click();
     // The scroll back passes through "sheet" first, so wait for it to arrive.
-    await page.locator('.anat-steps button[data-stage="spread"][aria-pressed="true"]').waitFor({ timeout: 6000 });
+    await page.locator('#anatomy .scrolly-steps button[data-stage="spread"][aria-pressed="true"]').waitFor({ timeout: 6000 });
     await waitVar('turn', 'v < 0.01', 'back to spread');
     assert.ok((await anatVar('explode')) < 0.01);
   });
 
   await check('step 2 demo: the demo stays pinned while its text scrolls', async () => {
-    await page.locator('.anat-steps button[data-stage="sheet"]').click();
+    await page.locator('#anatomy .scrolly-steps button[data-stage="sheet"]').click();
     await page.waitForTimeout(1500);
-    const a = await page.locator('.anat-plate').boundingBox();
+    const a = await page.locator('#anatomy .scrolly-plate').boundingBox();
     await page.mouse.wheel(0, 300);
     await page.waitForTimeout(500);
-    const b = await page.locator('.anat-plate').boundingBox();
+    const b = await page.locator('#anatomy .scrolly-plate').boundingBox();
     assert.ok(Math.abs(a.y - b.y) < 2, `demo moved from ${a.y} to ${b.y}`);
   });
 
   await check('step 2: prompts come after the scrolling part', async () => {
     assert.equal(await page.locator('#anatomy .read-after .prompt').count(), 1);
     assert.equal(await page.locator('#anatomy .beats .prompt').count(), 0);
+  });
+
+
+  // ---- Steps 5 to 7: demos on the real 3D book ----
+  const goStage = async (ch, stage) => {
+    await page.locator(`#${ch} .scrolly-steps button[data-stage="${stage}"]`).click();
+    await page.locator(`#${ch} .scrolly-steps button[data-stage="${stage}"][aria-pressed="true"]`).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(900); // let the smoothing settle
+  };
+  const pressedList = (ch) =>
+    page.locator(`#${ch} .demo-toggles .demo-toggle`).evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-pressed') === 'true'));
+
+  await check('step 5 demo: the page builds up layer by layer as you scroll', async () => {
+    await page.evaluate(() => document.getElementById('layers').scrollIntoView({ behavior: 'instant' }));
+    await page.locator('#layers .scrolly-plate[data-book="ready"]').waitFor({ timeout: 8000 });
+    const beat = await page.evaluate(() => {
+      const r = document.querySelector('#layers .beat[data-stage="build"]').getBoundingClientRect();
+      return { top: r.top + scrollY, h: r.height };
+    });
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), beat.top - 0.55 * 900 + 60);
+    await page.waitForTimeout(900);
+    const early = (await pressedList('layers')).filter(Boolean).length;
+    await goStage('layers', 'build');
+    const full = (await pressedList('layers')).filter(Boolean).length;
+    assert.ok(early < full, `${early} layers on early, ${full} at the end`);
+    assert.equal(full, 6);
+  });
+
+  await check('step 5 demo: switching a layer off changes the picture', async () => {
+    await goStage('layers', 'toggle');
+    const plate = page.locator('#layers .demo-stage');
+    const before = await plate.screenshot({ timeout: 15000 });
+    await page.locator('#layers .demo-toggle', { hasText: 'characters' }).click();
+    assert.deepEqual(await pressedList('layers'), [true, true, false, true, true, true]);
+    await page.waitForTimeout(300);
+    const after = await plate.screenshot({ timeout: 15000 });
+    assert.ok(!before.equals(after), 'the picture did not change');
+  });
+
+  await check('step 6 demo: "All the same" switches every layer to one move factor', async () => {
+    await page.evaluate(() => document.getElementById('parallax').scrollIntoView({ behavior: 'instant' }));
+    await goStage('parallax', 'flat');
+    assert.equal(await page.locator('#parallax .demo-tools > .demo-toggle').getAttribute('aria-pressed'), 'true');
+    await goStage('parallax', 'slide');
+    assert.equal(await page.locator('#parallax .demo-tools > .demo-toggle').getAttribute('aria-pressed'), 'false');
+  });
+
+  await check('step 7 demo: each part sets its own curl, and the scroll turns the page', async () => {
+    await page.evaluate(() => document.getElementById('curl').scrollIntoView({ behavior: 'instant' }));
+    const val = (label) => page.locator('#curl .demo-slider', { hasText: label }).locator('input').inputValue();
+    await goStage('curl', 'card');
+    assert.equal(await val('Curl'), '0');
+    assert.ok(+(await val('Turn')) > 0.3, `turn is ${await val('Turn')}`);
+    await goStage('curl', 'arc');
+    assert.equal(await val('Curl'), '1.2');
+    assert.equal(await page.locator('#curl .demo-tools > .demo-toggle').getAttribute('aria-pressed'), 'true');
+  });
+
+  await check('3D books are only made near the screen (at most 3 at once)', async () => {
+    const count = () => page.locator('canvas').count();
+    for (const id of ['layers', 'parallax', 'curl']) {
+      await page.evaluate((i) => document.getElementById(i).scrollIntoView({ behavior: 'instant' }), id);
+      await page.waitForTimeout(400);
+      assert.ok((await count()) <= 3, `${await count()} canvases near #${id}`);
+    }
+    await page.evaluate(() => document.getElementById('glossary').scrollIntoView({ behavior: 'instant' }));
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('.demo-book').count(), 0, 'demo books left behind at the glossary');
   });
 
   // ---- The live book in the hero ----
@@ -327,13 +395,23 @@ console.log('phone (iPhone 13)');
     await page.evaluate(() => window.scrollTo({ top: document.querySelector('#anatomy .beats').offsetTop + 400, behavior: 'instant' }));
     await page.waitForTimeout(300);
     const bar = await page.locator('.topbar').boundingBox();
-    const a = await page.locator('.anat-plate').boundingBox();
+    const a = await page.locator('#anatomy .scrolly-plate').boundingBox();
     await page.mouse.wheel(0, 250);
     await page.evaluate(() => window.scrollBy({ top: 250, behavior: 'instant' }));
     await page.waitForTimeout(300);
-    const b = await page.locator('.anat-plate').boundingBox();
+    const b = await page.locator('#anatomy .scrolly-plate').boundingBox();
     assert.ok(a.y >= bar.y + bar.height - 1, `demo is under the top bar (${a.y} < ${bar.y + bar.height})`);
     assert.ok(Math.abs(a.y - b.y) < 2, `demo moved from ${a.y} to ${b.y}`);
+  });
+
+  await check('step 7 demo on a phone: Controls opens the sliders', async () => {
+    await page.evaluate(() => document.getElementById('curl').scrollIntoView({ behavior: 'instant' }));
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('#curl .demo-slider').first().isVisible(), false);
+    await page.locator('#curl .tools-toggle').click();
+    assert.equal(await page.locator('#curl .demo-slider').first().isVisible(), true);
+    await page.locator('#curl .tools-toggle').click();
+    assert.equal(await page.locator('#curl .demo-slider').first().isVisible(), false);
   });
   await page.evaluate(() => window.scrollTo(0, 0));
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/phone.png` });
@@ -347,7 +425,7 @@ console.log('reduced motion');
   const { page, errors, context } = await open({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   await check('step 2 demo jumps straight to each view, no in-between', async () => {
     await page.locator('.anat-book').waitFor();
-    await page.locator('.anat-steps button[data-stage="layers"]').click();
+    await page.locator('#anatomy .scrolly-steps button[data-stage="layers"]').click();
     await page.waitForFunction(() => document.querySelector('.anat-book').style.getPropertyValue('--explode') === '1.0000');
   });
   await check('no console errors (reduced motion)', async () => assert.deepEqual(errors, []));

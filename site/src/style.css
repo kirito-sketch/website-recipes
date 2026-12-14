@@ -1098,7 +1098,7 @@ section[data-chapter] > .scrolly-body {
 }
 
 /* ---------- Step 2 demo: the book coming apart ---------- */
-.anat-plate {
+.scrolly-plate {
   margin: 0; /* figures come with 40px side margins by default */
   height: min(74vh, 620px);
   min-height: 0;
@@ -1239,7 +1239,7 @@ section[data-chapter] > .scrolly-body {
   display: none;
 }
 
-.anat-controls {
+.demo-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1247,14 +1247,14 @@ section[data-chapter] > .scrolly-body {
   padding: 0 20px 20px;
   color: var(--plate-ink);
 }
-.anat-steps {
+.scrolly-steps {
   display: inline-flex;
   padding: 4px;
   gap: 2px;
   border-radius: var(--radius-button);
   background: rgba(233, 220, 203, 0.08);
 }
-.anat-steps button {
+.scrolly-steps button {
   font: inherit;
   font-size: 15px;
   padding: 7px 14px;
@@ -1264,20 +1264,128 @@ section[data-chapter] > .scrolly-body {
   color: inherit;
   cursor: pointer;
 }
-.anat-steps button:hover {
+.scrolly-steps button:hover {
   background: rgba(233, 220, 203, 0.1);
 }
-.anat-steps button[aria-pressed='true'] {
+.scrolly-steps button[aria-pressed='true'] {
   background: var(--plate-ink);
   color: var(--plate);
 }
-.anat-steps button:focus-visible {
+.scrolly-steps button:focus-visible {
   outline: 2px solid var(--plate-ink);
   outline-offset: 2px;
 }
-.anat-caption {
+.scrolly-caption {
   font-size: 15px;
   opacity: 0.8;
+}
+
+/* ---------- Book demos (steps 5 to 7) ---------- */
+.demo-stage {
+  position: relative;
+  min-height: 0;
+}
+.demo-stage .plate-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.demo-stage::after {
+  /* The lit table fades into the plate, so there's no line under the book. */
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48px;
+  background: linear-gradient(rgba(34, 26, 22, 0), var(--plate));
+  pointer-events: none;
+}
+.demo-book {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+.demo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  width: 100%;
+}
+.demo-tools:empty {
+  display: none;
+}
+.demo-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.demo-toggle {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: var(--radius-small);
+  border: 1px solid rgba(233, 220, 203, 0.3);
+  background: transparent;
+  color: var(--plate-ink);
+  cursor: pointer;
+}
+.demo-toggle[aria-pressed='true'] {
+  background: rgba(233, 220, 203, 0.16);
+  border-color: rgba(233, 220, 203, 0.6);
+}
+.demo-toggle[aria-pressed='false'] {
+  opacity: 0.6;
+}
+/* Layer switches: an "off" layer is crossed out. Other switches get a tick. */
+.demo-toggles .demo-toggle[aria-pressed='false'] {
+  text-decoration: line-through;
+}
+.demo-tools > .demo-toggle::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 5px;
+  margin: 0 8px 3px 1px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+  opacity: 0;
+}
+.demo-tools > .demo-toggle[aria-pressed='true']::before {
+  opacity: 1;
+}
+.demo-toggle:hover {
+  border-color: var(--plate-ink);
+}
+.demo-toggle:focus-visible,
+.demo-slider input:focus-visible {
+  outline: 2px solid var(--plate-ink);
+  outline-offset: 2px;
+}
+.demo-slider {
+  display: grid;
+  grid-template-columns: auto minmax(80px, 1fr) 3.2em;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  min-width: 220px;
+  flex: 1 1 220px;
+}
+.demo-slider input {
+  width: 100%;
+  accent-color: var(--plate-ink);
+}
+.demo-slider output {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: right;
 }
 
 /* One column: the demo sticks to the top and the text scrolls up under it. */
@@ -1301,7 +1409,7 @@ section[data-chapter] > .scrolly-body {
     padding-bottom: 12px;
     pointer-events: auto;
   }
-  .anat-plate {
+  .scrolly-plate {
     height: min(48svh, 520px);
   }
   /* A soft edge under the pinned demo, so text fades out instead of being cut. */
@@ -1332,16 +1440,67 @@ section[data-chapter] > .scrolly-body {
     top: 56px; /* under the top bar */
     padding-top: 8px;
   }
-  .anat-plate {
+  .scrolly-plate {
     height: 44svh;
   }
   .beats {
     padding-top: calc(44svh + 24px);
   }
-  .anat-controls {
+  .demo-controls {
     padding: 0 12px 12px;
   }
-  .anat-caption {
+  .scrolly-caption {
     display: none; /* the buttons say where you are; space is short */
   }
+}
+.tools-toggle {
+  display: none;
+}
+@media (max-width: 900px) {
+  .demo-controls {
+    position: relative;
+  }
+  .scrolly-steps button {
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+  .demo-controls {
+    gap: 8px;
+  }
+  .tools-toggle {
+    display: block;
+    margin-left: auto;
+    font: inherit;
+    font-size: 14px;
+    padding: 7px 10px;
+    border-radius: var(--radius-button);
+    border: 1px solid rgba(233, 220, 203, 0.35);
+    background: transparent;
+    color: var(--plate-ink);
+  }
+  .tools-toggle:focus-visible {
+    outline: 2px solid var(--plate-ink);
+    outline-offset: 2px;
+  }
+  .scrolly-plate .demo-tools {
+    display: none;
+  }
+  /* Open: the controls float over the lower part of the book. */
+  .scrolly-plate[data-tools='open'] .demo-tools {
+    display: flex;
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: calc(100% + 4px);
+    width: auto;
+    padding: 14px;
+    border-radius: var(--radius-button);
+    background: rgba(34, 26, 22, 0.95);
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* Book demos sit on a flat plate, so the canvas edge fades into it cleanly. */
+.scrolly-plate:has(.demo-stage) {
+  background: var(--plate);
 }

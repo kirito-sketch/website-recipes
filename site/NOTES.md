@@ -89,3 +89,26 @@ Design: `docs/plans/2026-12-14-instructions-site-design.md`. Step plans live nex
 - Vite refuses to start a second preview server for the same project, so a screenshot server left running makes `npm test` fail with "preview exited 1".
 
 **Tests added:** the demo is built from the real pictures and they all load; Sheet lifts the sheet and Layers pulls the pages apart; the demo stays pinned while its text scrolls (desktop) and sticks under the top bar (phone); the prompts come after the scrolling part; reduced motion jumps straight to each view.
+
+## Step 5: The layers, parallax and curl chapters
+
+**Prompt that moved it forward:** "yes push it and merge and do step 5". (Steps 1 to 4 were merged to `main` as pull request 4, so the recipe page is now what the root address shows.)
+
+**What was built**
+- Three more scroll chapters, each with three short parts and a demo on the **real 3D book**:
+  - **The layers:** the page builds up as you scroll (background, then midground, then characters with the title, then foreground with the text). Then a half-lifted page shows every layer bending together. Last, buttons switch each layer on and off.
+  - **The parallax:** the page lifts and each layer slides its own amount. Next to it, "all the same" shows how flat it looks when every layer moves equally. Last, the layers lean toward a pretend mouse until a real one comes along. A "how far the layers slide" slider works throughout.
+  - **The page curl:** a stiff card (curl 0), then the arc with the strips showing (wireframe), then the corner lead. Sliders for turn, curl and corner lead.
+- `scrolly.js`: the scroll logic from step 4, made shared. A chapter lists its stages (where each starts and ends on the scroll, a caption, a "rest" point). It works out the stage and how far into it you are, and also wires the stage buttons, the caption and reduced motion. Step 4 now uses it too.
+- `bookDemo.js`: a real book in a demo plate, **made only when it comes within half a screen of view and freed when it leaves**. One-line reason: browsers allow only a few 3D canvases at once. The test checks there are never more than 3 canvases, and none left by the time you reach the glossary.
+- `book.js` `dispose()` now also calls `forceContextLoss()`. Without it the browser keeps the freed 3D slot until it decides to clean up, and coming back to a chapter a few times can hit the limit.
+- Each chapter keeps its own small set of numbers (the "model"). Scroll and buttons change the numbers; `apply()` copies them onto the book. When a book is made again later, it looks exactly as it did.
+- Within a part, sliders and switches are yours: the scroll only resets them when you move into a different part.
+- Phones: the chapter's sliders fold away behind a "Controls" button and float over the book when opened, so the book keeps its room.
+
+**Fixes after looking at screenshots**
+- A line showed where the 3D view ended: the lit table is lighter than the plate under it. The bottom of the view now fades into a flat plate.
+- Crossed-out text means "layer off" in the layers chapter, but it read as "disabled" on switches like "Same amount for every layer". Those get a tick instead.
+- On phones the sliders took over the plate and the book shrank to a thumbnail (fixed with the "Controls" button).
+
+**Tests added:** the page builds up layer by layer as you scroll; switching a layer off changes the picture (comparing screenshots); "All the same" sets one move factor and "Different" puts it back; each curl part sets its own curl and the scroll turns the page; at most 3 canvases at once and none left behind; on a phone, "Controls" opens and closes the sliders. 38 checks in all.
