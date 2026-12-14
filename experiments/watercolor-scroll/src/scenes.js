@@ -13,6 +13,9 @@
 // or a height (h); the other side comes from the picture's own shape.
 // soft: fade the picture's edges out (0.4 = the outer 40% fades). Used on the
 // strips of water whose cut-out edges came out hard and rectangular.
+// from: where its paint starts to spread, as [across, up] from 0 to 1
+// (default [0.5, 0.35]: the middle, a little low, like a brush's first touch).
+// opacity: below 1 makes a picture partly see-through (a glaze, not a solid wash).
 
 export const SCENE_GAP = 30; // distance between the centres of two scenes
 export const SKY_Z = -20;
@@ -30,25 +33,25 @@ export const SCENES = [
   {
     title: 'The ice',
     layers: [
-      { art: '2-iceberg-horizon', x: 0, y: 0.1, z: -18.5, w: 22 },
+      { art: '2-iceberg-horizon', x: 0, y: 0.1, z: -18.5, w: 22, from: [0.6, 0.5] },
       { art: '2-ship', x: 3.4, y: 0.4, z: -15, w: 6.6 },
       { art: '2-ice-cliff', x: -5.0, y: 0.2, z: -13, h: 7.5 },
-      { art: '2-ice-floes', x: 0, y: -2.6, z: -8, w: 12 },
+      { art: '2-ice-floes', x: 0, y: -2.6, z: -8, w: 12, from: [0.15, 0.4] },
     ],
   },
   {
     title: 'The Albatross',
     layers: [
       { art: '3-misty-ship', x: -2.4, y: 0.1, z: -16, w: 7 },
-      { art: '3-fog', x: 1.2, y: -0.7, z: -11, w: 8 },
-      { art: '3-albatross', x: 2.2, y: 1.5, z: -9, w: 2.6 },
+      { art: '3-fog', x: 1.2, y: -0.7, z: -11, w: 8, from: [0.2, 0.5] },
+      { art: '3-albatross', x: 2.2, y: 1.5, z: -9, w: 2.6, from: [0.45, 0.45] },
     ],
   },
   {
     title: 'The painted ocean',
     layers: [
       { art: '4-ship', x: 0, y: -0.4, z: -15, w: 4.2 },
-      { art: '4-glassy-water', x: 0, y: -1.9, z: -10, w: 9, soft: 0.4 },
+      { art: '4-glassy-water', x: 0, y: -1.9, z: -10, w: 9, soft: 0.4, opacity: 0.45 },
     ],
   },
   {
@@ -61,7 +64,8 @@ export const SCENES = [
   {
     title: 'The moon and the return',
     layers: [
-      { art: '6-moon', x: 4.2, y: 3.6, z: -18, w: 6 },
+      { art: '6-stars', x: 6.4, y: 3.4, z: -19, w: 2.4 },
+      { art: '6-moon', x: 3.6, y: 3.4, z: -18, w: 2.2, from: [0.5, 0.5] },
       { art: '6-ship', x: -1.6, y: -0.4, z: -14, w: 3.6 },
       { art: '6-ripples', x: 0, y: -2.0, z: -9, w: 8, soft: 0.4 },
     ],
@@ -80,4 +84,12 @@ export function cameraStops() {
     stops.push([cx + 2.6, -0.15, -1.5]);
   });
   return stops;
+}
+
+// Where on the scroll (0 to 1) each scene starts to paint itself: a little
+// before the camera arrives, so you see the paint spreading as you drift in.
+// Scene 1 starts at 0, so it paints as soon as the page opens.
+export function sceneStart(i) {
+  const segments = SCENES.length * 3 - 1; // the curve has this many stretches between stops
+  return Math.max(0, (i * 3 - 0.6) / segments);
 }

@@ -42,10 +42,48 @@ const ART = [
   ['5-water-water/02-element-deck-and-barrel.webp', '5-deck'],
 
   ['6-moon-and-return/01-background-moonlit-sea.webp', '6-sky'],
-  ['6-moon-and-return/02-element-moon-and-stars.webp', '6-moon'],
+  // 6-moon and 6-stars are special: see fixMoonAndStars() below.
   ['6-moon-and-return/03-element-moonlit-ship.webp', '6-ship'],
   ['6-moon-and-return/04-element-moonlit-ripples.webp', '6-ripples'],
 ];
+
+// The moon-and-stars picture has two problems: the moon sits in a dark grey ring
+// (a leftover of the cut-out), and the stars sit on a painted checkerboard.
+// We split it in two and make our own see-through areas:
+//  - the moon: keep a round disc, fading out over a few pixels at its edge
+//  - the stars: the checkerboard turned out to be near-white pixels that are
+//    almost see-through (about 5%), so we drop every faint pixel and keep the
+//    bright, solid ones
+const MOON = { file: '6-moon-and-return/02-element-moon-and-stars.webp', cx: 77, cy: 58, r: 50, fade: 5, starsFrom: 185 };
+
+async function fixMoonAndStars() {
+  const file = `${SRC}/${MOON.file}`;
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+  const moon = Buffer.from(data);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const d = Math.hypot(x - MOON.cx, y - MOON.cy);
+    moon[(y * w + x) * 4 + 3] = Math.round(255 * (1 - smooth(MOON.r - MOON.fade, MOON.r, d)));
+  }
+  const size = (MOON.r + 2) * 2;
+  await sharp(moon, { raw: info })
+    .extract({ left: MOON.cx - MOON.r - 2, top: MOON.cy - MOON.r - 2, width: size, height: size })
+    .webp({ quality: 85, alphaQuality: 95 }).toFile(`${OUT}/6-moon.webp`);
+
+  const stars = Buffer.from(data);
+  for (let p = 0; p < w * h; p++) {
+    const i = p * 4;
+    const solid = stars[i + 3] / 255;
+    stars[i + 3] = Math.round(stars[i + 3] * smooth(0.15, 0.45, solid));
+    stars[i] = stars[i + 1] = stars[i + 2] = 250; // stars are white; the colour came from the checkerboard
+  }
+  await sharp(stars, { raw: info })
+    .extract({ left: MOON.starsFrom, top: 0, width: w - MOON.starsFrom, height: h })
+    .webp({ quality: 85, alphaQuality: 95 }).toFile(`${OUT}/6-stars.webp`);
+  console.log('public/art/6-moon.webp and 6-stars.webp  (cleaned: moon cut round, checkerboard removed)');
+}
 
 const PAD = 6; // keep a few see-through pixels around the crop so soft edges aren't cut
 
@@ -75,3 +113,4 @@ for (const [src, name] of ART) {
   const info = await img.webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(out);
   console.log(`${out.padEnd(32)} ${info.width} x ${info.height}  ${Math.round(info.size / 1024)} kB`);
 }
+await fixMoonAndStars();

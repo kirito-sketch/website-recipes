@@ -631,11 +631,15 @@ console.log('home and recipe list');
     await page.locator('a[href="/watercolor-scroll/demo/"]').click();
     await page.waitForURL(/watercolor-scroll\/demo/);
     await page.waitForSelector('.loading.is-done', { timeout: 30000 });
-    const shown = await page.evaluate(() => window.__sea.scene.children.filter((m) => m.visible).length);
-    assert.equal(shown, 23);
+    const shown = await page.evaluate(() => window.__sea.paintings.filter((p) => p.mesh.visible).length);
+    assert.equal(shown, 24);
+    // Scene 1 paints itself in on its own, without scrolling.
+    await page.waitForFunction(() => window.__sea.paintings.filter((p) => p.scene === 0).every((p) => p.reveal === 1), null, { timeout: 20000 });
     await page.evaluate(() => window.__sea.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true }));
     await page.waitForFunction(() => window.__sea.getProgress() > 0.99);
     assert.match(await page.locator('.hud-scene').textContent(), /Scene 6 of 6/);
+    // ...and the last scene paints itself in once you get there.
+    await page.waitForFunction(() => window.__sea.paintings.filter((p) => p.scene === 5).every((p) => p.reveal === 1), null, { timeout: 20000 });
   });
 
   await check('no console errors or missing files (home)', async () => assert.deepEqual(errors, []));

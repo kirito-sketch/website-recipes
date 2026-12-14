@@ -265,3 +265,57 @@ the paint arrives where it does. You can switch between nine pictures.
 - **`smoothstep` with its two edges swapped** is "undefined" in shader
   language: it works on some graphics cards and not others. Write
   `1.0 - smoothstep(a, b, x)` instead.
+
+---
+
+## Step d: All six scenes paint themselves in as you scroll
+
+**What we built:**
+- Every picture now uses the paint-in material from step c.
+- **When a scene paints:** a little before the camera arrives, so you see the
+  paint spreading as you drift in (`sceneStart` in `src/scenes.js`). Scene 1
+  paints as soon as the page has loaded.
+- **In what order:** the sky first as a wash, then the elements from far to
+  near, 0.45 seconds apart. The sky takes 2.6 seconds, each element 2.
+- **Where the paint starts** can be set per picture (`from`): the ice floes
+  spread from the left, the fog from its left end, the moon from its centre.
+- **Scroll back up** past a scene's start and it washes away again (faster,
+  1.1 seconds), so you can watch it paint twice.
+- **Art fixes in `clean-art`:** the moon is cut out as a clean disc (it had a
+  dark grey ring), and its stars are now their own picture, `6-stars`, with
+  the painted checkerboard removed.
+- **`ART-PROMPTS.md`:** what we have, what's weak, and one prompt per weak
+  picture to regenerate it.
+
+**The big decision: paint on a clock, not on the scroll.** Two ways to tie
+the paint to scrolling:
+1. *Scrubbed:* the reveal follows the scroll exactly. Stop scrolling halfway
+   and the paint freezes halfway.
+2. *Triggered:* scrolling past a point starts the paint, which then spreads on
+   its own clock.
+
+We chose triggered. Wet paint doesn't stop when your hand does, and a
+half-painted, frozen scene looks broken. The camera and the poem stay scrubbed
+(they follow your scroll exactly), so you're still in control of the journey.
+
+**What we tried and changed:**
+- **Scene 1 had finished before anyone saw it.** Its clock started while the
+  pictures were still loading (about 2 seconds on a slow connection), so it
+  was already painted when the page appeared. Now nothing paints until every
+  picture has loaded, plus half a second for the loading screen to fade.
+- **The stars' checkerboard survived the first fix.** We first kept only the
+  *bright* pixels, assuming the checkerboard was grey. It's actually near-white
+  but almost see-through (about 5% visible), so it passed the brightness test.
+  Filtering by how *see-through* each pixel is removed it. Lesson: look at the
+  actual pixel numbers before guessing.
+- **The glassy water in scene 4 landed as a dark smudge.** Made it half
+  see-through (`opacity: 0.45`), like a glaze over the sea.
+
+**Beginner notes:**
+- **Use a frame timer, not a frame count.** The paint grows by "seconds since
+  the last frame", so it takes the same time on a fast screen (120 frames a
+  second) and a slow laptop (30). We cap that number after a pause (switching
+  tabs), or everything would jump to finished.
+- **Headless test browsers are slow at graphics,** so screenshots of
+  animations show different moments than you'd see. Check the timing yourself
+  in a real browser.

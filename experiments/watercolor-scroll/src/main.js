@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { SCENES, SCENE_GAP, SKY_Z, SKY_W, cameraStops } from './scenes.js';
+import { SCENES, SCENE_GAP, SKY_Z, SKY_W, cameraStops, sceneStart } from './scenes.js';
+import { createPaintMaterial, setAspect } from './paintMaterial.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,49 +25,18 @@ function resize() {
 resize();
 window.addEventListener('resize', resize);
 
-// ---------- Soft edges for the backgrounds ----------
-// The background paintings are rectangles. To make them sit on the paper like
-// a wash instead of a photo, we fade their edges out. This small black-to-white
-// picture says how see-through each part is (white = solid, black = gone).
-function makeSoftEdge(size = 256, edge = 0.14) {
-  const data = new Uint8Array(size * size * 4);
-  const smooth = (a, b, v) => {
-    const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  };
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const u = x / (size - 1), v = y / (size - 1);
-      const d = Math.min(u, v, 1 - u, 1 - v); // distance to the nearest edge
-      const a = Math.round(smooth(0, edge, d) * 255);
-      const i = (y * size + x) * 4;
-      data[i] = data[i + 1] = data[i + 2] = a;
-      data[i + 3] = 255;
-    }
-  }
-  const tex = new THREE.DataTexture(data, size, size);
-  tex.needsUpdate = true;
-  return tex;
-}
-// One soft-edge picture per fade width, made once and shared.
-const softEdges = new Map();
-const softEdgeFor = (edge) => {
-  if (!softEdges.has(edge)) softEdges.set(edge, makeSoftEdge(256, edge));
-  return softEdges.get(edge);
-};
-
 // ---------- Load the paintings and stand them up ----------
 const manager = new THREE.LoadingManager();
 const loader = new THREE.TextureLoader(manager);
 const artUrl = (name) => `${import.meta.env.BASE_URL}art/${name}.webp`;
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-function addPainting({ art, x, y, z, w, h, soft = false }) {
-  const material = new THREE.MeshBasicMaterial({
-    transparent: true,
-    depthWrite: false, // see-through pictures must not hide what is drawn after them
-    alphaMap: soft ? softEdgeFor(soft) : null,
-  });
+// Every picture, with what it needs to paint itself in.
+const paintings = [];
+
+function addPainting({ art, x, y, z, w, h, soft = 0, from = [0.5, 0.35], opacity = 1, scene: sceneIndex, order }) {
+  const material = createPaintMaterial({ origin: from, soft, seed: paintings.length * 13.7 });
+  material.uniforms.uOpacity.value = opacity;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
   mesh.position.set(x, y, z);
   // Draw far pictures first and near ones last, so see-through edges blend
@@ -81,17 +51,21 @@ function addPainting({ art, x, y, z, w, h, soft = false }) {
     const aspect = tex.image.width / tex.image.height;
     const width = w ?? h * aspect;
     mesh.scale.set(width, width / aspect, 1);
-    material.map = tex;
-    material.needsUpdate = true;
+    material.uniforms.uMap.value = tex;
+    setAspect(material, aspect);
     mesh.visible = true;
   });
-  return mesh;
+
+  paintings.push({ art, mesh, material, scene: sceneIndex, order, reveal: 0, startAt: Infinity });
 }
 
 SCENES.forEach((s, i) => {
   const cx = i * SCENE_GAP;
-  addPainting({ art: `${i + 1}-sky`, x: cx, y: 0, z: SKY_Z, w: SKY_W, soft: 0.14 });
-  s.layers.forEach((layer) => addPainting({ ...layer, x: cx + layer.x }));
+  addPainting({ art: `${i + 1}-sky`, x: cx, y: 0, z: SKY_Z, w: SKY_W, soft: 0.14, from: [0.45, 0.55], scene: i, order: 0 });
+  // Elements paint in after the sky, far ones first.
+  [...s.layers]
+    .sort((a, b) => a.z - b.z)
+    .forEach((layer, j) => addPainting({ ...layer, x: cx + layer.x, scene: i, order: j + 1 }));
 });
 
 // ---------- The camera's route ----------
@@ -142,14 +116,55 @@ function updateHud() {
   hudBar.style.width = `${(progress * 100).toFixed(1)}%`;
 }
 
+// ---------- Painting in, scene by scene ----------
+// A scene "starts" a little before the camera arrives (see sceneStart in
+// scenes.js). From then on its pictures paint themselves in, one after
+// another: the sky first, then the far elements, then the near ones. The
+// painting runs on a clock, not on the scroll, so the paint keeps spreading
+// even if you stop scrolling, like real wet paint. Scroll back up past the
+// start and the scene washes away again, so you can watch it paint twice.
+const PAINT_SECONDS = { sky: 2.6, element: 2.0 };
+const PAINT_GAP = 0.45;    // seconds between one picture and the next
+const WASH_SECONDS = 1.1;  // how fast a scene washes away when you scroll back
+
+const sceneOn = SCENES.map(() => false);
+let lastTime = 0;
+let ready = false; // nothing paints until every picture has loaded
+
+function updatePainting(now, dt) {
+  if (!ready) return;
+  SCENES.forEach((_, i) => {
+    const on = progress >= sceneStart(i);
+    if (on && !sceneOn[i]) {
+      paintings.filter((p) => p.scene === i).forEach((p) => { p.startAt = now + p.order * PAINT_GAP; });
+    }
+    sceneOn[i] = on;
+  });
+  for (const p of paintings) {
+    if (sceneOn[p.scene]) {
+      if (now >= p.startAt) p.reveal = Math.min(1, p.reveal + dt / (p.order === 0 ? PAINT_SECONDS.sky : PAINT_SECONDS.element));
+    } else {
+      p.reveal = Math.max(0, p.reveal - dt / WASH_SECONDS);
+    }
+    p.material.uniforms.uReveal.value = p.reveal;
+  }
+}
+
 // ---------- Draw every frame ----------
-gsap.ticker.add(() => {
+gsap.ticker.add((time) => {
+  const dt = Math.min(0.1, time - lastTime); // seconds since the last frame (capped after a pause)
+  lastTime = time;
   placeCamera(progress);
+  updatePainting(time, dt);
   updateHud();
   renderer.render(scene, camera);
 });
 
-manager.onLoad = () => document.querySelector('.loading').classList.add('is-done');
+manager.onLoad = () => {
+  document.querySelector('.loading').classList.add('is-done');
+  // Start the clock once the paper is showing, so scene 1 paints in front of you.
+  setTimeout(() => { ready = true; }, 500);
+};
 
 // For automated checks (and curious people in the browser console).
-window.__sea = { scene, camera, lenis, getProgress: () => progress };
+window.__sea = { scene, camera, lenis, paintings, getProgress: () => progress };
