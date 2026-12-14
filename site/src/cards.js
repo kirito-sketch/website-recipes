@@ -138,10 +138,10 @@ function promptCard(prompt) {
 }
 
 // ---------- "Words that work" panel ----------
-function sayPanel(pairs) {
+function sayPanel(pairs, chapter) {
   return el(
     'aside',
-    { class: 'say', 'aria-label': 'Words that work' },
+    { class: 'say', 'aria-label': `Words that work: ${chapter}` },
     el('p', { class: 'say-title', text: 'Words that work' }),
     el(
       'dl',
@@ -252,7 +252,7 @@ function briefForm() {
 // answers and the prompts is obvious.
 function livePreview() {
   const prompt = PROMPTS.find((p) => p.id === '3.1');
-  const pre = el('pre', { class: 'prompt-text' });
+  const pre = el('pre', { class: 'prompt-text', tabindex: '0', 'aria-label': 'Live preview of the prompt' });
   const box = el(
     'div',
     { class: 'preview' },
@@ -335,7 +335,7 @@ export function mountCards() {
   for (const section of document.querySelectorAll('section[data-chapter]')) {
     // Scroll chapters keep their cards after the scrolling part.
     const read = section.querySelector('.read-after') || section.querySelector('.read');
-    if (SAY[section.id]) read.appendChild(sayPanel(SAY[section.id]));
+    if (SAY[section.id]) read.appendChild(sayPanel(SAY[section.id], section.dataset.title));
     const list = promptsFor(section.id);
     if (list.length) read.appendChild(el('div', { class: 'prompts' }, ...list.map(promptCard)));
   }

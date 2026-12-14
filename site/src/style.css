@@ -15,7 +15,7 @@
   --ink: #2b211b;
   --muted: #74655a; /* 5:1 on paper, passes WCAG AA for small text */
   --rule: #e6d8c6;
-  --accent: #b8451f; /* terracotta, darkened a touch to pass AA as link text */
+  --accent: #a33c1a; /* terracotta, darkened to pass AA on paper and on its own tint */
   --tint: #f8dfd0;
   --plate: #221a16; /* the dark warm panels demos sit on */
   --plate-ink: #e9dccb;
@@ -169,7 +169,8 @@ main {
 /* Each chapter: reading column + demo column. */
 section[data-chapter] {
   display: grid;
-  grid-template-columns: minmax(0, var(--read-w)) minmax(0, 1fr);
+  /* On smaller laptops the text gives up a little width, so the demo never gets squeezed. */
+  grid-template-columns: minmax(0, min(var(--read-w), 56%)) minmax(0, 1fr);
   gap: 56px;
   padding: 96px 0;
   border-top: 1px solid var(--rule);
@@ -1753,7 +1754,7 @@ code {
   padding: 16px 18px;
   border-radius: var(--radius-button);
   background: rgba(0, 0, 0, 0.28);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.7;
   white-space: pre;
   overflow-x: auto;
@@ -1856,6 +1857,16 @@ code {
   }
   .term pre {
     font-size: 12px;
+    padding: 14px;
+  }
+}
+/* Smaller laptops: the terminal picture tightens up so every line fits. */
+@media (max-width: 1320px) and (min-width: 1181px) {
+  .term-plate {
+    padding: 22px 18px;
+  }
+  .term pre {
+    font-size: 13px;
     padding: 14px;
   }
 }

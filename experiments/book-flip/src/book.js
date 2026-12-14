@@ -92,6 +92,9 @@ export function createBook(canvas, options = {}) {
   scene.add(ambient, spot, spot.target, fill);
 
   // ---- Textures ------------------------------------------------------------
+  // Keep downloaded pictures in memory, so a book made again (the recipe page's
+  // demos come and go as you scroll) reuses them instead of downloading again.
+  THREE.Cache.enabled = true;
   const loader = new THREE.TextureLoader();
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   const textures = [];

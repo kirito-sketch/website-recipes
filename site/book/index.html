@@ -7,7 +7,9 @@
     <link rel="stylesheet" href="../../experiments/book-flip/src/style.css" />
   </head>
   <body>
-    <canvas id="scene"></canvas>
+    <main>
+      <h1 class="visually-hidden">The Ramayana storybook</h1>
+      <canvas id="scene" aria-label="A 3D book of the Ramayana. Use the arrows, the dots or the arrow keys to turn the pages."></canvas>
 
     <a class="back" href="/">Back to the recipe</a>
     <button class="nav nav-prev" type="button" aria-label="Previous page">
@@ -17,6 +19,7 @@
       <svg viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h42M34 3l11 9-11 9" /></svg>
     </button>
     <nav class="dots" aria-label="Pages"></nav>
+    </main>
 
     <script type="module" src="../src/book-page.js"></script>
   </body>

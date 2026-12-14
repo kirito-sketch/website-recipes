@@ -51,8 +51,10 @@ function layer(spread, name, index, page) {
     clip.append(p);
   } else {
     const l = layoutFor(spread, name);
-    // Not lazy-loaded: the browser never decides that tilted 3D images are on screen.
-    const img = el('img', '', { src: layerUrl(spread.id, name), alt: '', decoding: 'async' });
+    // The browser's own lazy-loading never decides that tilted 3D images are on
+    // screen, so mountAnatomy sets the real address itself when the demo is near.
+    const img = el('img', '', { alt: '', decoding: 'async' });
+    img.dataset.src = layerUrl(spread.id, name);
     img.style.transform = `translate(${l.x * 100}%, ${-l.y * 100}%) scale(${l.scale})`;
     clip.append(img);
   }
@@ -91,6 +93,16 @@ export function mountAnatomy() {
   const plate = section?.querySelector('[data-demo="anatomy"]');
   if (!plate) return null;
   const book = buildBook(plate.querySelector('.anat-scene'));
+  // Load the pictures once the demo is within a screen of view, not with the page.
+  const load = new IntersectionObserver(
+    ([e]) => {
+      if (!e.isIntersecting) return;
+      book.querySelectorAll('img[data-src]').forEach((img) => (img.src = img.dataset.src));
+      load.disconnect();
+    },
+    { rootMargin: '100% 0px' },
+  );
+  load.observe(plate);
 
   // The three numbers everything is drawn from, written as CSS variables.
   // (Loop over our own three names: GSAP adds a hidden property of its own to the object.)
