@@ -637,7 +637,10 @@ console.log('home and recipe list');
     await page.waitForFunction(() => window.__sea.paintings.filter((p) => p.scene === 0).every((p) => p.reveal === 1), null, { timeout: 20000 });
     await page.evaluate(() => window.__sea.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true }));
     await page.waitForFunction(() => window.__sea.getProgress() > 0.99);
-    assert.match(await page.locator('.hud-scene').textContent(), /Scene 6 of 6/);
+    assert.equal(await page.evaluate(() => window.__sea.currentScene()), 5);
+    // The last stanza is fully shown, and the first one has gone.
+    assert.equal(await page.locator('.stanza[data-scene="5"] .line').last().evaluate((el) => getComputedStyle(el).opacity), '1');
+    assert.equal(await page.locator('.stanza[data-scene="0"]').evaluate((el) => getComputedStyle(el).visibility), 'hidden');
     // ...and the last scene paints itself in once you get there.
     await page.waitForFunction(() => window.__sea.paintings.filter((p) => p.scene === 5).every((p) => p.reveal === 1), null, { timeout: 20000 });
   });

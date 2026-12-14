@@ -89,7 +89,12 @@ export function cameraStops() {
 // Where on the scroll (0 to 1) each scene starts to paint itself: a little
 // before the camera arrives, so you see the paint spreading as you drift in.
 // Scene 1 starts at 0, so it paints as soon as the page opens.
+export const SEGMENTS = SCENES.length * 3 - 1; // the curve has this many stretches between stops
+
 export function sceneStart(i) {
-  const segments = SCENES.length * 3 - 1; // the curve has this many stretches between stops
-  return Math.max(0, (i * 3 - 0.6) / segments);
+  return Math.max(0, (i * 3 - 0.6) / SEGMENTS);
 }
+
+// Where on the scroll the camera reaches scene i's first stop, and leaves its last.
+export const sceneArrive = (i) => (i * 3) / SEGMENTS;
+export const sceneLeave = (i) => (i * 3 + 2) / SEGMENTS;

@@ -4,6 +4,10 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { SCENES, SCENE_GAP, SKY_Z, SKY_W, cameraStops, sceneStart } from './scenes.js';
 import { createPaintMaterial, setAspect } from './paintMaterial.js';
+import { setupPoem } from './poem.js';
+import '@fontsource/eb-garamond/latin-400.css';
+import '@fontsource/eb-garamond/latin-400-italic.css';
+import '@fontsource/eb-garamond/latin-500.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -103,18 +107,12 @@ ScrollTrigger.create({
   onUpdate: (self) => { progress = self.progress; },
 });
 
-// ---------- Step b helper: where am I? ----------
-const hudScene = document.querySelector('.hud-scene');
-const hudBar = document.querySelector('.hud-bar span');
-let shownScene = -1;
-function updateHud() {
-  const i = Math.min(SCENES.length - 1, Math.max(0, Math.round(camera.position.x / SCENE_GAP)));
-  if (i !== shownScene) {
-    shownScene = i;
-    hudScene.textContent = `Scene ${i + 1} of ${SCENES.length}: ${SCENES[i].title}`;
-  }
-  hudBar.style.width = `${(progress * 100).toFixed(1)}%`;
-}
+// ---------- The poem ----------
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const updatePoem = setupPoem({ reducedMotion });
+
+// Which scene the camera is in (used by the automated checks).
+const currentScene = () => Math.min(SCENES.length - 1, Math.max(0, Math.round(camera.position.x / SCENE_GAP)));
 
 // ---------- Painting in, scene by scene ----------
 // A scene "starts" a little before the camera arrives (see sceneStart in
@@ -156,7 +154,7 @@ gsap.ticker.add((time) => {
   lastTime = time;
   placeCamera(progress);
   updatePainting(time, dt);
-  updateHud();
+  updatePoem(progress);
   renderer.render(scene, camera);
 });
 
@@ -167,4 +165,4 @@ manager.onLoad = () => {
 };
 
 // For automated checks (and curious people in the browser console).
-window.__sea = { scene, camera, lenis, paintings, getProgress: () => progress };
+window.__sea = { scene, camera, lenis, paintings, currentScene, getProgress: () => progress };

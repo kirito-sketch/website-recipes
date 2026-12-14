@@ -300,7 +300,7 @@ half-painted, frozen scene looks broken. The camera and the poem stay scrubbed
 
 **What we tried and changed:**
 - **Scene 1 had finished before anyone saw it.** Its clock started while the
-  pictures were still loading (about 2 seconds on a slow connection), so it
+  pictures were still loading, so it
   was already painted when the page appeared. Now nothing paints until every
   picture has loaded, plus half a second for the loading screen to fade.
 - **The stars' checkerboard survived the first fix.** We first kept only the
@@ -319,3 +319,46 @@ half-painted, frozen scene looks broken. The camera and the poem stay scrubbed
 - **Headless test browsers are slow at graphics,** so screenshots of
   animations show different moments than you'd see. Check the timing yourself
   in a real browser.
+
+---
+
+## Step e: The poem, appearing in step with the scroll
+
+**What we built:**
+- **The poem is real text** in the page (`index.html`), not part of the
+  pictures: screen readers can read it, you can select it, search engines see
+  it. The code only fades each line in and out (`src/poem.js`).
+- **Line by line:** as you drift into a scene, the scene number (I to VI)
+  appears, then each line in turn, fading in, rising a few pixels and going
+  from blurred to sharp. As you leave, the whole stanza fades and blurs away.
+  The last stanza stays.
+- **Scrubbed, not timed:** unlike the paint, the words follow the scroll
+  exactly. Scroll half a line further and the line is half there. One-line
+  reason: you choose your own reading speed.
+- **A title** at the very top (*The Rime of the Ancient Mariner*, Samuel Taylor
+  Coleridge, "Scroll to begin"), which fades as you start, and a short
+  **ending** credit with a link back to this recipe.
+- **The font:** EB Garamond (free, from Google Fonts, installed with
+  `@fontsource/eb-garamond`), a classic book face that suits a poem from 1798.
+- The "Scene 2 of 6" helper from step b is gone.
+
+**Readable over any painting:** the words sit on a soft wash of paper colour,
+a blurred oval that comes and goes with them, like a patch of the paper left
+unpainted. The night stanza (VI) uses pale ink on a dark wash. Stanza II sits
+on the right, because the ice cliff fills the left.
+
+**What we tried and changed:**
+- **The wash showed up before the words.** It was always at full strength while
+  the stanza was "on", so you saw an empty pale oval for a moment. Now its
+  strength follows the most visible line.
+- **The wash sat off to the right of the words.** The text box was wider than
+  the text, and the oval is centred on the box. `width: max-content` makes
+  the box hug the words.
+
+**Beginner notes:**
+- **Blurring text is costly.** We only change a line's style when its value
+  actually changes, and switch blur off completely (`filter: none`) once a line
+  is sharp. People who ask their computer for reduced motion get a plain fade,
+  with no blur or movement.
+- **Old words: "swound"** (a swoon, a faint) and **"Thorough"** (through) are
+  Coleridge's own spellings. Keep them: they're in the text you were given.
