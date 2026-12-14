@@ -136,3 +136,299 @@ the result in. The scroll's own code will build its picture addresses from
   chapter of the old recipe page (like `/#layers`) can't be redirected: the
   part after `#` never reaches the server. They land on the home page, which
   links to the recipe.
+
+---
+
+## Step b: Setup, smooth scroll and the camera moving through the layers
+
+**Prompt that moved it forward:** "merge it and start step b".
+
+**What we built:**
+- The project: Vite, Three.js, GSAP with ScrollTrigger, and Lenis, its own
+  `package.json` like book-flip.
+- **The art, straight away.** The designer's pictures arrived before this step,
+  so we used them from the start instead of grey placeholder boxes. Originals
+  go in `art-source/` (stored as high-quality WebP: 31 MB of PNG became
+  4.4 MB). `npm run clean-art` makes the web versions in `public/art/`
+  (2.1 MB for all 23) with short names like `2-ship.webp`, and crops each
+  element to its painted part. Several came on a full 1536 x 1024 canvas with
+  the ship in one corner, which makes them very hard to place.
+- **The layout (`src/scenes.js`).** The six scenes sit side by side, left to
+  right, like paintings laid along a table. In each, the background stands
+  furthest away and the elements stand closer, at different distances. Every
+  position is one line of numbers, so moving the Mariner is one edit.
+- **The camera's route.** For each scene there are three stops: arrive a little
+  left and further back, pause, leave a little right and closer. A smooth curve
+  through the stops (Three.js `CatmullRomCurve3`) is the whole "animation".
+  No Blender, no keyframes.
+- **Linger, then drift.** Each pair of stops gets the same amount of scroll.
+  The moves inside a scene are short and the sweeps between scenes are long,
+  so you linger on each painting, then drift quickly to the next. One-line
+  reason: `getPoint` (equal share per stop) instead of `getPointAt` (equal
+  share per metre), which would make every move the same speed.
+- **Smooth scroll on one clock.** Lenis smooths the wheel and trackpad;
+  ScrollTrigger turns the scroll into a number from 0 to 1; both run on GSAP's
+  clock (`gsap.ticker`), and the picture is drawn on that same clock.
+- **A temporary helper** in the bottom left: "Scene 2 of 6: The ice" and a
+  progress line. The poem replaces it in step e.
+- **The website builds it too.** The site's build now also builds this
+  experiment into `/watercolor-scroll/demo/`, and the in-progress page links to
+  it. `vercel.json` didn't change: the extra step is in the site's own build
+  script.
+
+**What we tried and changed:**
+- **Hard-edged backgrounds looked like photos pinned up.** The backgrounds are
+  rectangles. We fade their outer edges into the paper colour, so each scene
+  reads as a wash on a sheet of paper. Step c replaces this smooth fade with
+  the ragged, painted edge.
+- **Long blank pauses between scenes.** With scenes 36 apart, the sweep between
+  them showed a full screen of empty paper for a moment. At 30 apart you always
+  see the edge of the scene you're leaving, a strip of paper, and the next one
+  arriving.
+- **The Mariner stood in front of the church.** Moved the church left, and
+  down onto the water (it was floating in the sky).
+- **Hard rectangular strips.** The glassy water (scene 4), the heat haze
+  (5), the deck (5) and the moonlit ripples (6) have cut-out edges that came out
+  as straight lines. Fading their edges hides it for now.
+
+**Beginner notes:**
+- **See-through pictures must be drawn back to front.** Three.js normally
+  sorts them for you, but by their centre point, which goes wrong for big flat
+  pictures at different depths. We set the order ourselves from each picture's
+  distance (`renderOrder`), and tell see-through pictures not to block what is
+  drawn after them (`depthWrite: false`).
+- **Lenis and ScrollTrigger on different clocks** is the classic cause of
+  jitter: the page and the picture update at slightly different moments. The
+  three lines that fix it are in `src/main.js`, under "Smooth scroll".
+- **Mark pictures as sRGB** (`tex.colorSpace = THREE.SRGBColorSpace`), or
+  Three.js shows them washed out. We set it from the start (a known trap, not
+  one we hit here).
+
+**Art notes for later (from the designer's art README and our checks):**
+- The scene 4, 5 and 6 backgrounds were small contact-sheet crops (about
+  400 x 280) enlarged to 1536 x 1024, and most of their elements are tiny
+  (the albatross is 344 x 249). Up close they look soft. Worth regenerating
+  one by one before the final version; ART-PROMPTS.md will hold the prompts.
+- The scene 6 stars still show the painted checkerboard.
+- The scene 4 ship's reflection has a jagged cut-out edge.
+
+---
+
+## Step c: The paint-in effect, on one picture, with sliders
+
+**Prompt that moved it forward:** "yes push it and do step c,d,e,f" (the
+designer asked for the last four steps in one go, so from here each step is
+committed on its own but reviewed together).
+
+**How it works (`src/paintMaterial.js`), in four ideas:**
+1. **A hidden timing map.** Every point of a picture gets a number from 0 to 1
+   that says *when* paint reaches it. Points near the starting spot get small
+   numbers, far points big ones, and we stir in noise (random blotches), so
+   the edge wanders like water finding its way through paper.
+2. **One slider moves the wet edge** across that map. Where the edge has
+   passed, the picture shows; where it hasn't, paper.
+3. **Wet paint is darker and richer** right behind the edge, and lightens as
+   it "dries". Real watercolour does this.
+4. **A pigment rim.** Paint pools at the edge of a wet wash and dries darker
+   there, so we darken a thin band just inside the edge.
+
+It runs as a shader (a small program on the graphics card that colours every
+pixel, every frame). We replaced the reference's two colour-grading files
+("LUTs", for wet and dry colour) with one line of maths each: wet paint is the
+colour raised to a power, which darkens it while keeping its hue. Simpler, and
+one less file to make.
+
+**The test page:** `paint-test.html` (at `/watercolor-scroll/demo/paint-test.html`
+on the website). One picture, with sliders for everything: reveal, a Play
+button, edge softness, raggedness, blotch size, fibre grain, where the paint
+starts, wet darkness, how long it stays wet, the rim. "Show the timing map"
+draws the hidden map in grey with the wet edge in red, so you can *see* why
+the paint arrives where it does. You can switch between nine pictures.
+
+**What we tried and changed:**
+- **First version looked like smoke, not paint.** A soft edge (0.09) blurred
+  the boundary into a foggy dissolve. Watercolour edges are fairly crisp, with
+  a darker rim. At 0.035, with a stronger rim, it reads as paint.
+- **Most of the slider did nothing.** Noise mostly sits between 0.25 and 0.75,
+  so the paint started late and finished at 60%. Stretching the noise to use
+  the full 0 to 1 spread the reveal over the whole slider.
+- **The backgrounds' faded edges** now use the same noise, so they're ragged
+  instead of a neat blur (this replaces step b's soft-edge picture).
+
+**Beginner notes:**
+- **Colour in a custom shader:** end it with `#include <colorspace_fragment>`,
+  or the colours come out too dark. Three.js's own materials do this for you;
+  a hand-written one has to ask.
+- **Distances need the picture's shape.** A wide picture measured as if it
+  were square makes the paint spread as a stretched oval. We measure in real
+  proportions (`setAspect`).
+- **`smoothstep` with its two edges swapped** is "undefined" in shader
+  language: it works on some graphics cards and not others. Write
+  `1.0 - smoothstep(a, b, x)` instead.
+
+---
+
+## Step d: All six scenes paint themselves in as you scroll
+
+**What we built:**
+- Every picture now uses the paint-in material from step c.
+- **When a scene paints:** a little before the camera arrives, so you see the
+  paint spreading as you drift in (`sceneStart` in `src/scenes.js`). Scene 1
+  paints as soon as the page has loaded.
+- **In what order:** the sky first as a wash, then the elements from far to
+  near, 0.45 seconds apart. The sky takes 2.6 seconds, each element 2.
+- **Where the paint starts** can be set per picture (`from`): the ice floes
+  spread from the left, the fog from its left end, the moon from its centre.
+- **Scroll back up** past a scene's start and it washes away again (faster,
+  1.1 seconds), so you can watch it paint twice.
+- **Art fixes in `clean-art`:** the moon is cut out as a clean disc (it had a
+  dark grey ring), and its stars are now their own picture, `6-stars`, with
+  the painted checkerboard removed.
+- **`ART-PROMPTS.md`:** what we have, what's weak, and one prompt per weak
+  picture to regenerate it.
+
+**The big decision: paint on a clock, not on the scroll.** Two ways to tie
+the paint to scrolling:
+1. *Scrubbed:* the reveal follows the scroll exactly. Stop scrolling halfway
+   and the paint freezes halfway.
+2. *Triggered:* scrolling past a point starts the paint, which then spreads on
+   its own clock.
+
+We chose triggered. Wet paint doesn't stop when your hand does, and a
+half-painted, frozen scene looks broken. The camera and the poem stay scrubbed
+(they follow your scroll exactly), so you're still in control of the journey.
+
+**What we tried and changed:**
+- **Scene 1 had finished before anyone saw it.** Its clock started while the
+  pictures were still loading, so it
+  was already painted when the page appeared. Now nothing paints until every
+  picture has loaded, plus half a second for the loading screen to fade.
+- **The stars' checkerboard survived the first fix.** We first kept only the
+  *bright* pixels, assuming the checkerboard was grey. It's actually near-white
+  but almost see-through (about 5% visible), so it passed the brightness test.
+  Filtering by how *see-through* each pixel is removed it. Lesson: look at the
+  actual pixel numbers before guessing.
+- **The glassy water in scene 4 landed as a dark smudge.** Made it half
+  see-through (`opacity: 0.45`), like a glaze over the sea.
+
+**Beginner notes:**
+- **Use a frame timer, not a frame count.** The paint grows by "seconds since
+  the last frame", so it takes the same time on a fast screen (120 frames a
+  second) and a slow laptop (30). We cap that number after a pause (switching
+  tabs), or everything would jump to finished.
+- **Headless test browsers are slow at graphics,** so screenshots of
+  animations show different moments than you'd see. Check the timing yourself
+  in a real browser.
+
+---
+
+## Step e: The poem, appearing in step with the scroll
+
+**What we built:**
+- **The poem is real text** in the page (`index.html`), not part of the
+  pictures: screen readers can read it, you can select it, search engines see
+  it. The code only fades each line in and out (`src/poem.js`).
+- **Line by line:** as you drift into a scene, the scene number (I to VI)
+  appears, then each line in turn, fading in, rising a few pixels and going
+  from blurred to sharp. As you leave, the whole stanza fades and blurs away.
+  The last stanza stays.
+- **Scrubbed, not timed:** unlike the paint, the words follow the scroll
+  exactly. Scroll half a line further and the line is half there. One-line
+  reason: you choose your own reading speed.
+- **A title** at the very top (*The Rime of the Ancient Mariner*, Samuel Taylor
+  Coleridge, "Scroll to begin"), which fades as you start, and a short
+  **ending** credit with a link back to this recipe.
+- **The font:** EB Garamond (free, from Google Fonts, installed with
+  `@fontsource/eb-garamond`), a classic book face that suits a poem from 1798.
+- The "Scene 2 of 6" helper from step b is gone.
+
+**Readable over any painting:** the words sit on a soft wash of paper colour,
+a blurred oval that comes and goes with them, like a patch of the paper left
+unpainted. The night stanza (VI) uses pale ink on a dark wash. Stanza II sits
+on the right, because the ice cliff fills the left.
+
+**What we tried and changed:**
+- **The wash showed up before the words.** It was always at full strength while
+  the stanza was "on", so you saw an empty pale oval for a moment. Now its
+  strength follows the most visible line.
+- **The wash sat off to the right of the words.** The text box was wider than
+  the text, and the oval is centred on the box. `width: max-content` makes
+  the box hug the words.
+
+**Beginner notes:**
+- **Blurring text is costly.** We only change a line's style when its value
+  actually changes, and switch blur off completely (`filter: none`) once a line
+  is sharp. People who ask their computer for reduced motion get a plain fade,
+  with no blur or movement.
+- **Old words: "swound"** (a swoon, a faint) and **"Thorough"** (through) are
+  Coleridge's own spellings. Keep them: they're in the text you were given.
+
+---
+
+## Step f: Paper grain, idle motion, polish, and phones
+
+**Paper grain (`src/paper.js`).** A small picture of paper texture is made in
+the browser when the page opens (no file to download): soft unevenness at
+three sizes plus a fine "tooth", made so it repeats without seams. It's laid
+over the whole page with `mix-blend-mode: multiply`, which only darkens, so
+the paintings look painted *on* the paper. The words sit above it, so they
+stay crisp.
+
+**Idle motion: alive when you stop scrolling.** Each picture can have gentle
+motion (`idle` in `src/scenes.js`): ships bob and roll on the swell, the
+albatross glides up and down and drifts, the fog drifts sideways, and water
+shimmers inside its picture (the shader nudges where it reads the picture,
+in slow waves). The heat haze shimmers hardest. The camera "breathes", like a
+hand holding it. Every motion is a slow sine wave (a smooth back-and-forth),
+each with its own speed and starting point, so nothing moves in step.
+
+One deliberate exception: **the ship in scene 4 doesn't move at all.** The
+stanza is "Day after day, day after day, / We stuck, nor breath nor motion",
+and after five scenes of gentle movement, total stillness is what you notice.
+
+**Phones.**
+- **The view widens on tall screens.** The normal view on a phone showed a thin
+  slice of each scene. Now the camera widens its view until at least 15 metres
+  of the sky fits across (`resize()` in `src/main.js`). The scenes become a
+  band in the middle with paper above and below.
+- **The poem moves below the painting,** onto that paper, at phone size. The
+  night stanza goes back to dark ink there, since it sits on paper, not sky.
+- **Lighter work for the phone:** fewer pixels (at most 1.5 per screen dot, not
+  2), no edge smoothing, and simpler noise in the paint (3 layers, not 5).
+- `100lvh` for the full-screen canvas, so it doesn't jump when the phone's
+  address bar slides away.
+
+**Reduced motion.** People who ask their device for less motion get no idle
+movement, no smooth-scroll effect, and a plain fade for the words (no blur or
+movement). The paint still spreads: it's how the pictures appear, not
+decoration.
+
+**Polish:** the loading screen in the poem's serif, a page description for
+search engines and link previews, and the browser bar in paper colour on
+phones.
+
+**What we tried and changed:**
+- **The first paper grain looked like marble** (big grey blotches). We cut its
+  strength by about two thirds. It should be felt more than seen.
+- **Hard straight lines on phones.** The taller phone view showed edges that
+  were always off-screen on a laptop: the bottom of the ice floes, and a faint
+  haze around the ship picture whose rectangle edge showed against the paper.
+  Every picture now gets a slightly faded, ragged edge, and the floes a wide one.
+- **A faint straight cut along the top of the scene 2 sky, even with the fade
+  on.** We found it by hiding the pictures one at a time, then changing the
+  fade width: the cut didn't move, so it wasn't a picture's content. The cause:
+  to make the faded edge ragged, we pushed it in and out with noise, and where
+  the noise pushed *outward* at the very edge, the fade never reached zero.
+  Now the noise only pulls the edge inward. This bug was in every faded edge
+  all along; the phone view just made it visible.
+
+**Beginner notes:**
+- **Test on a tall screen early.** A wide screen hides your pictures' edges;
+  a phone shows them all. Chrome's device toolbar (Cmd/Ctrl + Shift + M in
+  the developer tools) is enough to see it.
+- **To find which layer causes a glitch, hide them one at a time.** It's quicker
+  than guessing. We did it from the browser console with
+  `__sea.paintings[3].mesh.visible = false`.
+- **"Multiply" for texture over everything:** white leaves things as they are,
+  grey darkens. So a mostly white texture adds grain without washing anything
+  out.

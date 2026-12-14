@@ -1,0 +1,151 @@
+:root {
+  --paper: #f1ebdf;
+  --ink: #2b2a27;
+}
+
+html, body { margin: 0; background: var(--paper); color: var(--ink); }
+
+/* Lenis' recommended CSS for smooth scrolling */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+#sea, .paper {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh; /* phones: the full height, even while the address bar shows */
+  display: block;
+}
+
+/* Paper grain over everything (made in src/paper.js). "multiply" only darkens. */
+.paper {
+  pointer-events: none;
+  background-size: 512px 512px;
+  mix-blend-mode: multiply;
+  opacity: 0.8;
+}
+
+#journey { height: 1000vh; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+:root {
+  --serif: 'EB Garamond', Georgia, 'Times New Roman', serif;
+}
+
+/* ---------- Title, poem and ending: real text over the painting ---------- */
+.title, .stanza, .ending {
+  position: fixed;
+  z-index: 1;
+  font-family: var(--serif);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+/* A soft wash of paper behind the words, so they stay readable over any painting. */
+.title::before, .stanza::before {
+  content: '';
+  position: absolute;
+  inset: -3em -3.4em;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(241 235 223 / 0.86) 45%, rgb(241 235 223 / 0));
+  filter: blur(8px);
+}
+
+.title {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.title h1 {
+  margin: 0;
+  font-weight: 500;
+  font-size: clamp(34px, 4.6vw, 64px);
+  line-height: 1.08;
+  max-width: 12em;
+}
+.title-by { margin: 0.6em 0 0; font-style: italic; font-size: clamp(18px, 1.6vw, 22px); }
+.title-hint { margin: 2.4em 0 0; font-size: 16px; opacity: 0.7; }
+
+.stanza {
+  left: 7vw;
+  top: 15vh;
+  width: max-content; /* the box hugs the words, so the wash sits behind them */
+  max-width: min(24em, 80vw);
+  font-size: clamp(20px, 1.85vw, 28px);
+  line-height: 1.45;
+  visibility: hidden;
+}
+.stanza::before { opacity: var(--wash, 0); }
+.stanza-right { left: auto; right: 6vw; }
+.stanza p { margin: 0; }
+.stanza .line { display: block; opacity: 0; will-change: opacity, filter, transform; }
+.stanza .stanza-num {
+  margin-bottom: 0.5em;
+  font-size: 0.72em;
+  opacity: 0;
+  will-change: opacity, filter, transform;
+}
+
+/* The night scene: pale words on a dark wash. */
+.stanza-night { color: #f1ebdf; }
+.stanza-night::before {
+  background: radial-gradient(closest-side, rgb(22 26 58 / 0.6) 45%, rgb(22 26 58 / 0));
+}
+
+.ending {
+  left: 7vw;
+  bottom: 8vh;
+  font-size: 17px;
+  line-height: 1.5;
+  color: #f1ebdf;
+  visibility: hidden;
+  pointer-events: auto;
+}
+.ending p { margin: 0; }
+.ending a { color: inherit; }
+
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  font: italic 20px/1.4 var(--serif);
+  transition: opacity 0.8s ease;
+}
+.loading.is-done { opacity: 0; pointer-events: none; }
+
+/* ---------- Phones and tall screens ----------
+   The paintings sit as a band in the middle (see resize() in main.js), so the
+   poem moves below them, onto the paper, at a size made for a phone. */
+@media (max-aspect-ratio: 4/5) {
+  .stanza, .stanza-right {
+    left: 7vw;
+    right: 7vw;
+    top: auto;
+    bottom: 7vh;
+    width: auto;
+    max-width: none;
+    font-size: clamp(18px, 4.6vw, 24px);
+  }
+  /* On the paper, the night stanza goes back to dark ink. */
+  .stanza-night { color: var(--ink); }
+  .stanza-night::before {
+    background: radial-gradient(closest-side, rgb(241 235 223 / 0.86) 45%, rgb(241 235 223 / 0));
+  }
+  .ending { left: 7vw; right: 7vw; bottom: auto; top: 6vh; color: var(--ink); font-size: 15px; }
+  .title h1 { font-size: clamp(30px, 9vw, 44px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading { transition: none; }
+}

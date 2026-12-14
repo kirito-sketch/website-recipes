@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Rime of the Ancient Mariner, in watercolour</title>
+    <meta name="description" content="Coleridge's Rime of the Ancient Mariner in six watercolour scenes that paint themselves as you scroll." />
+    <meta name="theme-color" content="#f1ebdf" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <canvas id="sea" aria-hidden="true"></canvas>
+      <div class="paper" aria-hidden="true"></div>
+
+      <header class="title">
+        <h1>The Rime of the Ancient Mariner</h1>
+        <p class="title-by">Samuel Taylor Coleridge</p>
+        <p class="title-hint">Scroll to begin</p>
+      </header>
+
+      <!-- The poem is real text on the page. The code only fades each line in and out. -->
+      <section class="poem" aria-label="The poem, in six scenes">
+        <article class="stanza" data-scene="0">
+          <p class="stanza-num">I</p>
+          <p><span class="line">It is an ancient Mariner,</span>
+          <span class="line">And he stoppeth one of three.</span></p>
+        </article>
+        <article class="stanza stanza-right" data-scene="1">
+          <p class="stanza-num">II</p>
+          <p><span class="line">The ice was here, the ice was there,</span>
+          <span class="line">The ice was all around:</span>
+          <span class="line">It cracked and growled, and roared and howled,</span>
+          <span class="line">Like noises in a swound!</span></p>
+        </article>
+        <article class="stanza" data-scene="2">
+          <p class="stanza-num">III</p>
+          <p><span class="line">At length did cross an Albatross,</span>
+          <span class="line">Thorough the fog it came;</span>
+          <span class="line">As if it had been a Christian soul,</span>
+          <span class="line">We hailed it in God's name.</span></p>
+        </article>
+        <article class="stanza" data-scene="3">
+          <p class="stanza-num">IV</p>
+          <p><span class="line">Day after day, day after day,</span>
+          <span class="line">We stuck, nor breath nor motion;</span>
+          <span class="line">As idle as a painted ship</span>
+          <span class="line">Upon a painted ocean.</span></p>
+        </article>
+        <article class="stanza" data-scene="4">
+          <p class="stanza-num">V</p>
+          <p><span class="line">Water, water, every where,</span>
+          <span class="line">And all the boards did shrink;</span>
+          <span class="line">Water, water, every where,</span>
+          <span class="line">Nor any drop to drink.</span></p>
+        </article>
+        <article class="stanza stanza-night" data-scene="5">
+          <p class="stanza-num">VI</p>
+          <p><span class="line">He prayeth best, who loveth best</span>
+          <span class="line">All things both great and small;</span>
+          <span class="line">For the dear God who made us,</span>
+          <span class="line">He made and loveth all.</span></p>
+        </article>
+      </section>
+
+      <footer class="ending">
+        <p>Samuel Taylor Coleridge, 1798.</p>
+        <p>Paintings made with ChatGPT. Built with Three.js, GSAP and Lenis.</p>
+        <p><a href="../">How this was made</a></p>
+      </footer>
+
+      <!-- This tall, empty block is what you scroll. Its height sets how long the journey lasts. -->
+      <div id="journey"></div>
+    </main>
+
+    <div class="loading">Laying out the paper…</div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && npm run build:watercolor",
     "preview": "vite preview",
-    "test": "node tests/shell.test.mjs"
+    "test": "node tests/shell.test.mjs",
+    "build:watercolor": "npm ci --prefix ../experiments/watercolor-scroll --no-audit --no-fund && npm run build --prefix ../experiments/watercolor-scroll -- --base /watercolor-scroll/demo/ --outDir ../../site/dist/watercolor-scroll/demo --emptyOutDir"
   },
   "engines": {
     "node": ">=20.19"

@@ -627,6 +627,24 @@ console.log('home and recipe list');
     assert.equal(await page.locator('.recipe-menu a[aria-current="page"]').getAttribute('href'), '/watercolor-scroll/');
   });
 
+  await check('the watercolour demo opens from it, loads every painting and scrolls to the last scene', async () => {
+    await page.locator('a[href="/watercolor-scroll/demo/"]').click();
+    await page.waitForURL(/watercolor-scroll\/demo/);
+    await page.waitForSelector('.loading.is-done', { timeout: 30000 });
+    const shown = await page.evaluate(() => window.__sea.paintings.filter((p) => p.mesh.visible).length);
+    assert.equal(shown, 24);
+    // Scene 1 paints itself in on its own, without scrolling.
+    await page.waitForFunction(() => window.__sea.paintings.filter((p) => p.scene === 0).every((p) => p.reveal === 1), null, { timeout: 20000 });
+    await page.evaluate(() => window.__sea.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true }));
+    await page.waitForFunction(() => window.__sea.getProgress() > 0.99);
+    assert.equal(await page.evaluate(() => window.__sea.currentScene()), 5);
+    // The last stanza is fully shown, and the first one has gone.
+    assert.equal(await page.locator('.stanza[data-scene="5"] .line').last().evaluate((el) => getComputedStyle(el).opacity), '1');
+    assert.equal(await page.locator('.stanza[data-scene="0"]').evaluate((el) => getComputedStyle(el).visibility), 'hidden');
+    // ...and the last scene paints itself in once you get there.
+    await page.waitForFunction(() => window.__sea.paintings.filter((p) => p.scene === 5).every((p) => p.reveal === 1), null, { timeout: 20000 });
+  });
+
   await check('no console errors or missing files (home)', async () => assert.deepEqual(errors, []));
   await context.close();
 }

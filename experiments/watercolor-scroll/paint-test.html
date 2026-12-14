@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Paint-in test</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      body { overflow: hidden; }
+      .test-note { position: fixed; left: 24px; bottom: 20px; max-width: 420px; font: 14px/1.5 system-ui, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <canvas id="sea" aria-label="One watercolour picture painting itself in"></canvas>
+    <p class="test-note">
+      Step c test page. Drag <b>reveal</b>, or press <b>Play</b>. Change the sliders to tune how the paint spreads.
+      Tick <b>Show the timing map</b> to see the hidden map that decides where paint arrives first (dark) and last (light).
+    </p>
+    <script type="module" src="/src/paintTest.js"></script>
+  </body>
+</html>

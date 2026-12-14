@@ -1,0 +1,26 @@
+{
+  "name": "watercolor-scroll",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean-art": "node scripts/clean-art.mjs"
+  },
+  "dependencies": {
+    "@fontsource/eb-garamond": "^5.3.1",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.30",
+    "lil-gui": "^0.21.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6",
+    "vite": "^8.4.3"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}
