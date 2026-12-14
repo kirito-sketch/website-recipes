@@ -175,3 +175,9 @@ Design: `docs/plans/2026-12-14-instructions-site-design.md`. Step plans live nex
 **Live site:** GitHub shows Vercel's deploy of `main` as successful. I couldn't open the live site from here: Vercel shows automated browsers a security checkpoint page. So the last look at the live link is yours.
 
 **Tests:** all 44 checks still pass.
+
+## One website for the whole series
+
+**Prompt that moved it forward:** "i will be remaking several websites, see how to make them and then create instructions like how i did with the storybook flipbook", then "we need to be able to switch between different websites" and "in the home page we should tell that this is the purpose of the website and show options for websites that are recipes".
+
+The site is now the home of every recipe: `/` explains the purpose and lists the recipes, `/book-flip/` is this recipe, `/book-flip/demo/` the full-screen book, and `/watercolor-scroll/` the next recipe (in progress). A switcher at the top of the side contents moves between recipes. The full log of this change is in `experiments/watercolor-scroll/NOTES.md`, step a, since it was the first step of that tutorial.

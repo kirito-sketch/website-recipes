@@ -15,8 +15,11 @@ export default defineConfig({
     chunkSizeWarningLimit: 800, // Three.js alone is about 650 kB; it loads after the text
     rollupOptions: {
       input: {
-        main: resolve(import.meta.dirname, 'index.html'),
-        book: resolve(import.meta.dirname, 'book/index.html'),
+        // The series home, then each recipe's pages.
+        home: resolve(import.meta.dirname, 'index.html'),
+        bookFlip: resolve(import.meta.dirname, 'book-flip/index.html'),
+        bookFlipDemo: resolve(import.meta.dirname, 'book-flip/demo/index.html'),
+        watercolorScroll: resolve(import.meta.dirname, 'watercolor-scroll/index.html'),
       },
     },
   },

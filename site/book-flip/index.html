@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How I made a storybook you can turn with your hand · Website recipes</title>
+    <meta
+      name="description"
+      content="A step-by-step recipe for building a 3D picture book with turning pages and layered parallax, using AI. With prompts that rewrite themselves for your idea."
+    />
+  </head>
+  <body>
+    <a class="skip" href="#brief">Skip to the steps</a>
+
+    <!-- Phones: a slim bar at the top replaces the side contents. -->
+    <header class="topbar">
+      <span class="topbar-current" aria-live="polite">The story</span>
+      <button class="topbar-toggle" type="button" aria-expanded="false" aria-controls="drawer">Contents</button>
+    </header>
+    <div class="drawer" id="drawer" hidden>
+      <nav class="switcher" aria-label="Website recipes (phone)"></nav>
+      <nav class="toc" aria-label="Steps (phone)"></nav>
+    </div>
+
+    <div class="layout">
+      <aside class="toc-side">
+        <nav class="switcher" aria-label="Website recipes"></nav>
+        <a class="toc-home" href="#top">Storybook recipe</a>
+        <nav class="toc" aria-label="Steps"></nav>
+      </aside>
+
+      <main id="top">
+        <!-- ===================== Hero ===================== -->
+        <header class="hero">
+          <p class="label">Recipe 01 · A storybook with turning pages</p>
+          <h1>How I made a storybook you can turn with your hand</h1>
+          <figure class="hero-plate plate">
+            <canvas class="hero-book" tabindex="0" aria-label="The Ramayana storybook. Drag a page, or use the arrow keys, to turn it."></canvas>
+            <figcaption class="hero-controls">
+              <button class="hero-arrow hero-prev" type="button" aria-label="Previous page">
+                <svg viewBox="0 0 48 24" aria-hidden="true"><path d="M46 12H4M14 3 3 12l11 9" /></svg>
+              </button>
+              <span class="hero-dots" role="group" aria-label="Pages"></span>
+              <button class="hero-arrow hero-next" type="button" aria-label="Next page">
+                <svg viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h42M34 3l11 9-11 9" /></svg>
+              </button>
+              <a class="hero-full" href="/book-flip/demo/">Open full screen</a>
+            </figcaption>
+            <p class="plate-note hero-fallback" hidden>The book needs WebGL, which this browser has turned off.</p>
+          </figure>
+          <div class="hero-text">
+            <p class="lede">
+              I saw
+              <a href="https://howtotalktowhitekidsaboutracism.com/" rel="noopener">How to Talk to White Kids About Racism</a>
+              and couldn't stop turning its pages. I'm a designer, not a developer, so I made my own version, a short
+              Ramayana, by working with AI one step at a time.
+            </p>
+            <p>
+              This page is everything I learned, in order. Each step explains the idea, lets you play with it, and gives
+              you the exact prompts to use, rewritten for your own book. Keep it open while you build.
+            </p>
+            <a class="button" href="#brief">Start with your idea</a>
+          </div>
+        </header>
+
+        <!-- ===================== Steps ===================== -->
+        <section id="brief" data-chapter data-step data-title="Your idea">
+          <div class="read">
+            <p class="label">Step 1</p>
+            <h2>Start with your own idea</h2>
+            <p class="summary">
+              Answer a few short questions about your book. Every prompt on this page then rewrites itself for it, and
+              your answers stay saved in this browser.
+            </p>
+          </div>
+        </section>
+
+        <section id="anatomy" class="scrolly" data-chapter data-step data-title="What it's made of">
+          <div class="read">
+            <p class="label">Step 2</p>
+            <h2>What the book is made of</h2>
+            <p class="summary">
+              Two-page spreads, sheets that turn, and a stack of separate pictures inside every page. Knowing these
+              three parts is what makes the rest of the prompts make sense.
+            </p>
+          </div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="spread">
+                <h3>A spread is what you see</h3>
+                <p>
+                  When a book lies open you see two pages side by side. That pair is a <strong>spread</strong>. My
+                  book has three: The Forest Path, The Great Leap and Coming Home.
+                </p>
+                <p>
+                  In every spread the left page is the picture and the right page carries the words. Deciding this
+                  early keeps every spread easy to make the same way.
+                </p>
+              </div>
+              <div class="beat" data-stage="sheet">
+                <h3>A sheet is what turns</h3>
+                <p>
+                  You don't turn a page, you turn a <strong>sheet</strong>: one leaf of paper with a page on each
+                  side. Its front is the right-hand page you were just reading. Its back becomes the next left-hand
+                  page.
+                </p>
+                <p>
+                  This is the part I got wrong first. I made the back of each sheet plain paper, so every new spread
+                  opened with a blank white left page, and I had to rebuild the book. Tell the AI about sheets from
+                  the start.
+                </p>
+              </div>
+              <div class="beat" data-stage="layers">
+                <h3>Every page is a stack of pictures</h3>
+                <p>
+                  Each page is not one image but several see-through images on top of each other, called
+                  <strong>layers</strong>. The picture page has a background, a midground, the characters and a
+                  foreground. The words page has its own background, the title and the text.
+                </p>
+                <p>
+                  The text is drawn by the code, not painted into a picture, so it stays sharp and you can change a
+                  word without making new art. Because every layer is separate, the code can move each one by a
+                  different amount as the page turns. That is the parallax, in step 6.
+                </p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+              <figure class="plate scrolly-plate" data-demo="anatomy">
+                <div class="anat-scene" aria-hidden="true"></div>
+                <figcaption class="demo-controls">
+                  <span class="scrolly-steps" role="group" aria-label="Show part of the book">
+                    <button type="button" data-stage="spread" aria-pressed="true">Spread</button>
+                    <button type="button" data-stage="sheet" aria-pressed="false">Sheet</button>
+                    <button type="button" data-stage="layers" aria-pressed="false">Layers</button>
+                  </span>
+                  <span class="scrolly-caption" aria-live="polite">An open book: one spread, two pages.</span>
+                </figcaption>
+              </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
+        </section>
+
+        <section id="art" data-chapter data-step data-title="Making the pictures">
+          <div class="read">
+            <p class="label">Step 3</p>
+            <h2>Making the pictures</h2>
+            <p class="summary">
+              Generate each layer as its own image, keep the characters consistent, and check that the see-through
+              parts are really see-through.
+            </p>
+
+            <h3>Six pictures for each spread</h3>
+            <p>
+              The left-hand page of a spread is a stack of separate pictures: a <strong>background</strong> that fills
+              the page, a <strong>midground</strong> that frames the sides, the <strong>characters</strong> in the
+              middle, a <strong>foreground</strong> in the bottom corners, and the <strong>headline</strong> at the top.
+              The right-hand page needs its own calm background, because the story text sits on it.
+            </p>
+            <p>
+              Every layer is portrait, 1024 by 1536 pixels, and every layer except the backgrounds has a see-through
+              background. The prompts below count the pictures for your number of spreads.
+            </p>
+
+            <h3>Make a character sheet first</h3>
+            <p>
+              Image AIs forget what a character looks like from one picture to the next. So the first picture is a
+              <strong>character sheet</strong>: everyone in the story, standing side by side. You attach it to every
+              later prompt, and the faces and clothes stay the same through the book.
+            </p>
+
+            <h3>One long prompt, then type &ldquo;next&rdquo;</h3>
+            <p>
+              My first try was 17 separate prompts, one per picture. Too many to keep track of, and it didn't work. What
+              worked was one long prompt with every rule and the whole list of pictures in it. The image tool makes one
+              picture per reply, so after each one you type <code>next</code>, and the rules stay in the conversation.
+            </p>
+
+            <h3>The checkerboard trap</h3>
+            <p>
+              More than half of my see-through layers came back with a grey and white <strong>checkerboard painted
+              into the picture</strong>. In the chat it looks exactly like transparency. It isn't, and on the book it
+              shows as a pale box around the characters.
+            </p>
+            <p>
+              The test: put the picture on a dark background. If you see a faint grid or a pale box, it's fake. The demo
+              shows a real layer from this book, before and after the fix.
+            </p>
+            <p>
+              Asking the image AI again gave the same problem at random. Fixing it with a small script was quicker: it
+              removes the light grey patches that touch the edge, keeps small white details like flowers and pearls,
+              and saves everything as <strong>WebP</strong>, which keeps the transparency at about a fifth of the size
+              of PNG.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate trap-plate" data-show="before">
+              <div class="trap-stage">
+                <img class="trap-img trap-before" src="/src/assets/trap-before.webp" width="640" height="960" alt="The characters layer as the image AI delivered it: a pale box with a faint checkerboard around the figures" />
+                <img class="trap-img trap-after" src="/src/assets/trap-after.webp" width="640" height="960" alt="The same layer after the clean-up: only the figures, on the dark background" />
+              </div>
+              <figcaption class="trap-controls">
+                <span class="scrolly-steps" role="group" aria-label="Which version">
+                  <button type="button" data-show="before" aria-pressed="true">As the AI gave it</button>
+                  <button type="button" data-show="after" aria-pressed="false">After the clean-up</button>
+                </span>
+                <span class="trap-caption" aria-live="polite">On a dark background, the painted checkerboard shows as a pale box.</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section id="setup" data-chapter data-step data-title="Setting up">
+          <div class="read">
+            <p class="label">Step 4</p>
+            <h2>Setting up the project</h2>
+            <p class="summary">Three free tools, one folder, and a page in your browser that updates every time you save.</p>
+
+            <h3>What to install</h3>
+            <ul>
+              <li><strong>Node.js</strong>, version 20.19 or newer. It runs the tools that build the site. Install it once from nodejs.org.</li>
+              <li><strong>An AI that can write code into a folder</strong>, such as Claude Code. A chat window works too, but then you copy every file by hand.</li>
+              <li><strong>A browser</strong> to look at the result. Any recent one draws 3D.</li>
+            </ul>
+            <p>Later, to put it online, you'll also want a free GitHub account and a free Vercel account (step 11).</p>
+
+            <h3>The three pieces, and why</h3>
+            <ul>
+              <li><strong>Vite</strong> serves the site on your computer and reloads it every time you save, so you see each change straight away.</li>
+              <li><strong>Three.js</strong> draws the 3D book: the camera, the lights, the pages.</li>
+              <li><strong>GSAP</strong> animates numbers smoothly over time. Turning a page is just a number going from 0 to 1.</li>
+            </ul>
+            <p>Plain JavaScript, no framework: one less thing to learn, and nothing the book needs.</p>
+
+            <h3>Send the first message before any code</h3>
+            <p>
+              The first prompt below says how you want to work: small steps, a stop after each one, a reason for every
+              choice, and a log of what you tried. It decides how the whole build goes, so send it before anything else.
+            </p>
+
+            <h3>What you should see</h3>
+            <p>
+              After the setup prompt, your AI tells you to run <code>npm run dev</code> and open an address like
+              <code>localhost:5173</code>. You should see a dark page with a small cube on a table. Change a colour in
+              the code and save: the page updates by itself.
+            </p>
+
+            <h3>Small things that look like problems</h3>
+            <ul>
+              <li>&ldquo;Some chunks are larger than 500 kB&rdquo; when you build: that's just the size of Three.js. A warning, not an error.</li>
+              <li>A scrollbar or a thin white line under the 3D view: the canvas needs <code>display: block</code> and the page <code>overflow: hidden</code>.</li>
+              <li>A slow phone: cap the pixel ratio at 2. Some phones would otherwise draw three times the pixels for no visible gain.</li>
+            </ul>
+          </div>
+
+          <div class="demo">
+            <figure class="plate term-plate">
+              <div class="term">
+                <p class="term-title">Terminal</p>
+<pre><code><span class="term-you">npm install</span>
+<span class="term-you">npm run dev</span>
+
+  VITE ready in 312 ms
+  Local: http://localhost:5173/</code></pre>
+                <p class="term-title">The folder</p>
+<pre><code>my-storybook/
+  index.html    <span class="term-note">the page</span>
+  package.json  <span class="term-note">the tools</span>
+  src/main.js   <span class="term-note">the 3D book</span>
+  public/art/   <span class="term-note">your pictures</span>
+  NOTES.md      <span class="term-note">your log</span></code></pre>
+              </div>
+              <figcaption class="term-caption">The lines in light text are the ones you type. Your AI usually runs them for you.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section id="layers" class="scrolly" data-chapter data-step data-title="The layers">
+          <div class="read">
+            <p class="label">Step 5</p>
+            <h2>Stacking the layers in one page</h2>
+            <p class="summary">
+              The pictures are drawn on top of each other inside a single page, so they bend and move together as one piece of paper.
+            </p>
+          </div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="build">
+                <h3>Built from the bottom up</h3>
+                <p>Every page starts with its <strong>background</strong>, the picture furthest away. On top go see-through pictures: the <strong>midground</strong>, then the <strong>characters</strong>, then the <strong>foreground</strong>, closest to you. The words page works the same way, with its own background, the title and the text.</p>
+                <p>The code mixes them in order, like sheets of tracing paper: wherever a layer is see-through, you see the one below. Scroll, and watch the page build up.</p>
+              </div>
+              <div class="beat" data-stage="one">
+                <h3>One page, not a pile of cards</h3>
+                <p>You could make each layer its own flat card and float the cards above each other. That falls apart the moment the paper bends: the cards stay flat and come away from the page.</p>
+                <p>Instead, all the layers are stacked inside one surface, in the <strong>shader</strong>: the small program on the graphics card that decides the colour of every pixel. When the page curls, every layer curls with it.</p>
+              </div>
+              <div class="beat" data-stage="toggle">
+                <h3>Try it: switch layers off</h3>
+                <p>Use the buttons under the book. Switching a layer off is the quickest way to check a new picture. Is it really see-through? Is it in the right place?</p>
+                <p>If a page has no picture for a layer (my second spread has no title picture yet), the code uses an empty, see-through one, so every page runs the same code.</p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+                <figure class="plate scrolly-plate" data-demo="layers">
+                  <div class="demo-stage" aria-hidden="true"></div>
+                  <figcaption class="demo-controls">
+                    <span class="scrolly-steps" role="group" aria-label="Show part of the demo">
+                    <button type="button" data-stage="build" aria-pressed="true">Build up</button>
+                    <button type="button" data-stage="one" aria-pressed="false">Bend</button>
+                    <button type="button" data-stage="toggle" aria-pressed="false">Switch off</button>
+                    </span>
+                    <div class="demo-tools"></div>
+                    <span class="scrolly-caption" aria-live="polite"></span>
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
+        </section>
+
+        <section id="parallax" class="scrolly" data-chapter data-step data-title="The parallax">
+          <div class="read">
+            <p class="label">Step 6</p>
+            <h2>Near things move more than far things</h2>
+            <p class="summary">
+              Each layer slides by a different amount while the page moves. The difference between them is what your eye reads as depth.
+            </p>
+          </div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="slide">
+                <h3>Each layer slides its own amount</h3>
+                <p>As the page moves, each layer slides sideways inside it by its own amount, called its <strong>move factor</strong>. Far layers barely move. Near ones move a lot.</p>
+                <p>Mine, as a share of the page width: background 0.03, midground 0.10, characters 0.20, foreground 0.32. Scroll, and watch the page lift.</p>
+              </div>
+              <div class="beat" data-stage="flat">
+                <h3>Depth is in the difference</h3>
+                <p>Now every layer moves by the same amount. The picture slides as one piece and looks flat again, like a sticker.</p>
+                <p>This was my mistake at first. My numbers were small and close together (0.02 to 0.12), so nobody could tell the layers were separate, and raising them all equally didn't help. The far layer has to almost stay put while the near one moves a lot.</p>
+              </div>
+              <div class="beat" data-stage="hover">
+                <h3>The layers lean toward the mouse</h3>
+                <p>When nothing is turning, the layers still lean a little as the mouse moves over the book, each by its own move factor. It shows the picture is made of layers before anyone turns a page.</p>
+                <p>Move your mouse over the book. Until you do, the demo moves a pretend mouse in a slow circle. Phones have no hover, so on a phone the real book stays still.</p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+                <figure class="plate scrolly-plate" data-demo="parallax">
+                  <div class="demo-stage" aria-hidden="true"></div>
+                  <figcaption class="demo-controls">
+                    <span class="scrolly-steps" role="group" aria-label="Show part of the demo">
+                    <button type="button" data-stage="slide" aria-pressed="true">Different</button>
+                    <button type="button" data-stage="flat" aria-pressed="false">All the same</button>
+                    <button type="button" data-stage="hover" aria-pressed="false">Mouse</button>
+                    </span>
+                    <div class="demo-tools"></div>
+                    <span class="scrolly-caption" aria-live="polite"></span>
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
+        </section>
+
+        <section id="curl" class="scrolly" data-chapter data-step data-title="The page curl">
+          <div class="read">
+            <p class="label">Step 7</p>
+            <h2>Bending the paper</h2>
+            <p class="summary">
+              The page is a sheet of thin strips that bend into a curve as it turns. No 3D software, just a few lines of maths that run on the graphics card.
+            </p>
+          </div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="card">
+                <h3>A stiff card first</h3>
+                <p>The simplest turn swings the page around the spine like a stiff card. It works, but it doesn't look like paper.</p>
+                <p>Scroll, and the card turns.</p>
+              </div>
+              <div class="beat" data-stage="arc">
+                <h3>Bend it along an arc</h3>
+                <p>To bend, the page needs joints. It's made of 80 thin strips across and 24 rows down. The lines you see now are those strips.</p>
+                <p>Each strip gets its own angle: the outer edge lifts early and the part by the spine lifts late. In between, the angle changes evenly, so the page bends along a circular arc. Every point is placed by walking along that arc, so the paper never stretches.</p>
+                <p>All of it comes from one number, the <strong>flip progress</strong>, from 0 (flat on the right) to 1 (flat on the left). GSAP animates that number, and the shader does the bending.</p>
+              </div>
+              <div class="beat" data-stage="lead">
+                <h3>Let the corner lead</h3>
+                <p>Real paper rarely folds in a perfectly straight line. A small <strong>corner lead</strong> lifts the near corner a little before the far one, so the fold runs slightly diagonally.</p>
+                <p>Keep it small: mine is 0.15. Try the sliders to see what too much looks like.</p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+                <figure class="plate scrolly-plate" data-demo="curl">
+                  <div class="demo-stage" aria-hidden="true"></div>
+                  <figcaption class="demo-controls">
+                    <span class="scrolly-steps" role="group" aria-label="Show part of the demo">
+                    <button type="button" data-stage="card" aria-pressed="true">Stiff card</button>
+                    <button type="button" data-stage="arc" aria-pressed="false">Arc</button>
+                    <button type="button" data-stage="lead" aria-pressed="false">Corner lead</button>
+                    </span>
+                    <div class="demo-tools"></div>
+                    <span class="scrolly-caption" aria-live="polite"></span>
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
+        </section>
+
+        <section id="flip" class="scrolly" data-chapter data-step data-title="Turning pages">
+          <div class="read">
+            <p class="label">Step 8</p>
+            <h2>Turning the pages</h2>
+            <p class="summary">
+              Sheets stacked like a real book, one number per sheet that goes from 0 to 1, and an animation library that moves it smoothly.
+            </p>
+          </div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="sheets">
+                <h3>One number per sheet</h3>
+                <p>Every turning sheet has its own <strong>progress</strong>: 0 while it lies on the right-hand pile, 1 once it has turned onto the left. The curl, the shadow and the parallax all read that one number.</p>
+                <p>Turning a page is just moving that number from 0 to 1. Scroll, and the sheets turn one after another.</p>
+                <p>Sheets lie a tiny distance apart (0.006) so they don't flicker where they overlap. A sheet in the air glides from one pile's height to the other.</p>
+              </div>
+              <div class="beat" data-stage="timing">
+                <h3>Timing is the feel</h3>
+                <p><strong>GSAP</strong>, an animation library, moves the number for you: <code>gsap.to(sheet, { progress: 1, duration: 1.4, ease: "power2.inOut" })</code>.</p>
+                <p>The <strong>ease</strong> is how the speed changes along the way. With <em>none</em> the page moves at one speed and looks mechanical. <em>power2.inOut</em> starts gently, speeds up in the middle and settles, like a hand turning paper. Try them, and try the duration.</p>
+              </div>
+              <div class="beat" data-stage="riffle">
+                <h3>Riffling through</h3>
+                <p>Each sheet has its own animation, so a second click can start the next sheet while the first is still in the air. <code>overwrite: true</code> means a new animation on the same sheet takes over smoothly instead of fighting the old one.</p>
+                <p>Jumping to a far spread turns the sheets one after another, 0.18 seconds apart, so the book riffles instead of every page moving at once.</p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+                <figure class="plate scrolly-plate" data-demo="flip">
+                  <div class="demo-stage"></div>
+                  <figcaption class="demo-controls">
+                    <span class="scrolly-steps" role="group" aria-label="Show part of the demo">
+                    <button type="button" data-stage="sheets" aria-pressed="true">Sheets</button>
+                    <button type="button" data-stage="timing" aria-pressed="false">Timing</button>
+                    <button type="button" data-stage="riffle" aria-pressed="false">Riffle</button>
+                    </span>
+                    <div class="demo-tools"></div>
+                    <span class="scrolly-caption" aria-live="polite"></span>
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
+        </section>
+
+        <section id="mouse" class="scrolly" data-chapter data-step data-title="Mouse and touch">
+          <div class="read">
+            <p class="label">Step 9</p>
+            <h2>Letting people turn it by hand</h2>
+            <p class="summary">
+              Drag a page and it follows you, flick it and it finishes the turn, and the layers lean a little toward the mouse while the book is still.
+            </p>
+          </div>
+
+          <div class="scrolly-body">
+            <div class="beats">
+              <div class="beat" data-stage="drag">
+                <h3>The page follows your hand</h3>
+                <p>Press on the right-hand page and drag to the left. The page lifts and follows you. Dragging across the whole open book is one full turn.</p>
+                <p>To know where your pointer is on the table, not just on the screen, the code shoots a line from the camera through the pointer and finds where it meets the table: a <strong>raycaster</strong> against a flat plane. That keeps the page edge under your finger at any angle.</p>
+                <p>Let go past halfway and the page finishes the turn. Before halfway, it falls back. The meter on the book shows where you are.</p>
+              </div>
+              <div class="beat" data-stage="flick">
+                <h3>A flick overrides halfway</h3>
+                <p>A quick flick finishes the turn even from a short drag, and a flick backwards cancels it. Try a short, fast flick.</p>
+                <p>The speed only counts the last tenth of a second (100 ms) before you let go. My first version counted older moves too, so &ldquo;flick, then hold still&rdquo; still turned the page. Above 2.5 counts as a flick.</p>
+              </div>
+              <div class="beat" data-stage="touch">
+                <h3>Mouse, finger and keyboard</h3>
+                <p>With a mouse, the layers lean toward it while nothing is turning (step 6). A finger has no hover, so on phones that part is off.</p>
+                <p>On the full book, a finger drag turns the page instead of scrolling (<code>touch-action: none</code>), the page keeps following even if your pointer leaves the book (pointer capture), and arrows, keys and new drags wait while a page is still moving, so they can't fight each other.</p>
+              </div>
+            </div>
+
+            <div class="scrolly-demo">
+              <div class="scrolly-pin">
+                <figure class="plate scrolly-plate" data-demo="mouse">
+                  <div class="demo-stage">
+                    <div class="drag-meter" aria-hidden="true">
+                      <span class="drag-bar"><span class="drag-fill"></span><span class="drag-half"></span></span>
+                      <span class="drag-text">Drag the right-hand page</span>
+                    </div>
+                    <p class="release-note" aria-live="polite"></p>
+                  </div>
+                  <figcaption class="demo-controls">
+                    <span class="scrolly-steps" role="group" aria-label="Show part of the demo">
+                    <button type="button" data-stage="drag" aria-pressed="true">Drag</button>
+                    <button type="button" data-stage="flick" aria-pressed="false">Flick</button>
+                    <button type="button" data-stage="touch" aria-pressed="false">Hover and touch</button>
+                    </span>
+                    <div class="demo-tools"></div>
+                    <span class="scrolly-caption" aria-live="polite"></span>
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="read read-after"></div>
+        </section>
+
+        <section id="polish" data-chapter data-step data-title="Light and paper">
+          <div class="read">
+            <p class="label">Step 10</p>
+            <h2>Light, shadow and paper</h2>
+            <p class="summary">
+              A warm light, shadows that curl with the page, a little paper grain and rounded corners. Small things that
+              make it feel like an object.
+            </p>
+
+            <h3>Three lights</h3>
+            <p>
+              Until now the pages ignore light. Switching them to a material that reacts to light (Three's
+              <strong>MeshStandardMaterial</strong>, rough like matte paper) is a one-line change, because the layers
+              and the curl were added to the material from the start.
+            </p>
+            <ul>
+              <li>A warm <strong>ambient</strong> light everywhere, so shadows are never black.</li>
+              <li>A warm <strong>spot light</strong> from above left: a pool of light on the table, and the shadows.</li>
+              <li>A cool, gentle <strong>fill light</strong> from the right, so the far side of a curling page isn't flat and dark.</li>
+            </ul>
+
+            <h3>Shadows that curl too</h3>
+            <p>
+              Three draws shadows in a separate pass that knows nothing about the curl, so a curling page casts the
+              shadow of a flat one. The page itself looks right, which makes this easy to miss. The fix has a name you
+              can give your AI: a <strong>customDepthMaterial</strong> with the same curl code.
+            </p>
+
+            <h3>Paper</h3>
+            <ul>
+              <li><strong>Grain:</strong> a little noise made in code, laid over the art. No image file needed.</li>
+              <li><strong>Spine shadow:</strong> a soft darkening on the part of each page nearest the fold.</li>
+              <li><strong>Rounded corners</strong> on the outside of the book only, and a block of page edges underneath for thickness.</li>
+              <li><strong>A real font</strong> for the story text. The text is drawn into a picture, so it has to be drawn again once the font has loaded.</li>
+            </ul>
+            <p>Switch each one off in the demo. None of them is big, but the book looks like a screen without them.</p>
+
+            <h3>The bug that hid most of the page</h3>
+            <p>
+              After adding rounded corners, the middle of every page went see-through. The corner code softens the
+              edge by an amount that is exactly zero in the flat middle of the page, and the graphics card returns
+              nonsense for that. The fix is to never let it reach zero. The prompt's fix-up has the exact wording.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate scrolly-plate polish-plate" data-demo="polish">
+              <div class="demo-stage"></div>
+              <figcaption class="demo-controls">
+                <div class="demo-tools"></div>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section id="online" data-chapter data-step data-title="Putting it online">
+          <div class="read">
+            <p class="label">Step 11</p>
+            <h2>Putting it online</h2>
+            <p class="summary">Save it to GitHub, connect Vercel, and get a link you can share. Free, and it updates itself.</p>
+
+            <h3>Five steps</h3>
+            <ol class="steps">
+              <li><strong>Check it builds.</strong> <code>npm run build</code> makes the finished site in a folder called <code>dist</code>. If that works on your computer, it will work online.</li>
+              <li><strong>Save it to GitHub.</strong> Your AI commits each working step. Pushing sends those commits to GitHub; ask it to check with you first.</li>
+              <li><strong>Import it into Vercel.</strong> In Vercel: Add New, Project, pick the repository, Deploy. Vercel builds the site and gives you a link.</li>
+              <li><strong>Merge into main.</strong> The main link shows the <code>main</code> branch. Work on other branches gets its own preview link, which is handy for checking first.</li>
+              <li><strong>That's it.</strong> Every later merge into <code>main</code> updates the site by itself.</li>
+            </ol>
+
+            <h3>If it doesn't show up</h3>
+            <ul>
+              <li><strong>An empty page or a 404:</strong> Vercel is building the wrong folder. If your site is in a subfolder, a small <code>vercel.json</code> at the top tells it where to look (the prompt asks for it).</li>
+              <li><strong>Your changes aren't there:</strong> they are on another branch. Merge it into <code>main</code>, or open that branch's preview link.</li>
+              <li><strong>The repository isn't in Vercel's list:</strong> a GitHub permission, not your code. In GitHub's settings, under Applications, give Vercel access to that repository.</li>
+              <li><strong>Don't save the <code>dist</code> folder to GitHub.</strong> Vercel builds it fresh every time.</li>
+            </ul>
+          </div>
+
+          <div class="demo">
+            <figure class="plate flow-plate">
+              <ol class="flow">
+                <li><strong>Your computer</strong><span>Your AI saves each step as a commit</span></li>
+                <li><strong>GitHub, your branch</strong><span>Push: you say yes first</span></li>
+                <li><strong>GitHub, main</strong><span>Merge when it's ready</span></li>
+                <li><strong>Vercel</strong><span>Builds it by itself</span></li>
+                <li><strong>Your link</strong><span>Share it</span></li>
+              </ol>
+            </figure>
+          </div>
+        </section>
+
+        <section id="glossary" data-chapter data-title="Words to use">
+          <div class="read">
+            <p class="label">Reference</p>
+            <h2>Words to use</h2>
+            <p class="summary">
+              The terms that get AI to build the right thing, each with a one-line meaning and a link to the step
+              where it matters.
+            </p>
+          </div>
+        </section>
+
+        <footer class="foot">
+          <p>
+            <a href="/">Website recipes</a>. Inspired by the reading experience of
+            <a href="https://howtotalktowhitekidsaboutracism.com/" rel="noopener">How to Talk to White Kids About Racism</a>.
+            No code, art or text from it is used here.
+          </p>
+        </footer>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
