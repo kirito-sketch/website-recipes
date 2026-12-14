@@ -495,3 +495,452 @@ section[data-chapter] > .demo {
     padding: 9px 8px;
   }
 }
+
+/* =====================================================================
+   Step 2: the brief, prompt cards, "words that work", glossary
+   ===================================================================== */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- "Your book" in the contents ---------- */
+.your-book {
+  display: block;
+  margin: -12px 0 24px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(90, 50, 20, 0.08);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.your-book:hover {
+  box-shadow: 0 4px 14px -6px rgba(90, 50, 20, 0.3);
+}
+.your-book-label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.drawer .your-book {
+  margin: 0 0 16px;
+  background: var(--paper);
+}
+
+/* ---------- The brief form (questions written as sentences) ---------- */
+.brief {
+  margin-top: 36px;
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  padding: 32px 32px 24px;
+}
+.q {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 18px;
+  font-size: 20px;
+}
+.q label {
+  font-weight: 600;
+}
+.answer {
+  flex: 1 1 220px;
+  min-width: 0;
+  font: 400 19px/1.45 var(--font-body);
+  color: var(--accent);
+  background: var(--paper);
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  padding: 8px 12px;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+textarea.answer,
+.answer.wide {
+  flex-basis: 100%;
+  resize: vertical;
+}
+.answer:hover {
+  border-color: var(--rule);
+}
+.answer:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: #fff;
+}
+.answer.count {
+  flex: 0 0 auto;
+  width: auto;
+  padding-right: 8px;
+}
+.after {
+  color: var(--muted);
+}
+.spreads {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 22px;
+}
+.spread-row {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--paper);
+}
+.spread-num {
+  font: 500 15px/32px var(--font-mono);
+  color: var(--muted);
+  text-align: center;
+  background: var(--card);
+  border-radius: 8px;
+}
+.spread-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+.spread-fields .answer {
+  background: var(--card);
+  font-size: 17px;
+}
+.spread-fields .answer + .mini {
+  margin-top: 8px;
+}
+.mini {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.brief-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: baseline;
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+  font-size: 15px;
+}
+.brief-status {
+  margin: 0;
+  color: var(--muted);
+}
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: 600 15px var(--font-body);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 28px;
+}
+.download .button {
+  border: 0;
+  cursor: pointer;
+}
+.download-note {
+  margin: 0;
+  flex: 1 1 240px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* ---------- "Words that work" ---------- */
+.say {
+  margin: 32px 0 0;
+  padding: 18px 20px 6px;
+  border-radius: 16px;
+  background: rgba(255, 250, 243, 0.6);
+  border: 1px solid var(--rule);
+}
+.say-title {
+  font-weight: 650;
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+.say dl {
+  margin: 0;
+}
+.say-row {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.say dt {
+  font: 500 14px/1.6 var(--font-mono);
+  color: var(--muted);
+}
+.say dd {
+  margin: 0;
+}
+.say-yes {
+  color: var(--ink);
+  font-weight: 500;
+}
+.say-no {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: rgba(116, 101, 90, 0.5);
+}
+.say-row.not {
+  margin-bottom: 16px;
+}
+
+/* ---------- Prompt cards ---------- */
+.prompts {
+  display: grid;
+  gap: 28px;
+  margin-top: 36px;
+}
+.prompt {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  padding: 18px 22px 16px;
+}
+.prompt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.prompt h3 {
+  font-size: 23px;
+  line-height: 1.2;
+  margin: 6px 0 12px;
+  letter-spacing: -0.01em;
+}
+.copy {
+  flex: none;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--accent);
+  padding: 9px 14px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.copy:hover {
+  background: #f4cfbb;
+}
+.copy.done {
+  background: var(--ink);
+  color: var(--paper);
+}
+.prompt-body {
+  position: relative;
+}
+.prompt-text {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--paper);
+  font: 400 15px/1.65 var(--font-mono);
+  color: #3a2e26;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.prompt-text.small {
+  font-size: 14px;
+  padding: 12px 14px;
+}
+.fill {
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 1px 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* Long prompts start folded. */
+.prompt-body.foldable:not(.open) .prompt-text {
+  max-height: 23em;
+  overflow: hidden;
+}
+.prompt-body.foldable:not(.open)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 90px;
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(rgba(247, 238, 226, 0), var(--paper) 85%);
+  pointer-events: none;
+}
+.more {
+  margin-top: 10px;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font-size: 15px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.more[hidden] {
+  display: none;
+}
+.prompt details {
+  margin-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.prompt summary {
+  cursor: pointer;
+  padding: 12px 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.prompt summary::-webkit-details-marker {
+  display: none;
+}
+.prompt summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 1.8px solid var(--muted);
+  border-bottom: 1.8px solid var(--muted);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform 0.2s;
+}
+.prompt details[open] summary::after {
+  transform: rotate(225deg) translateY(-1px);
+}
+.prompt details p {
+  font-size: 17px;
+  line-height: 1.55;
+  color: #43362d;
+  margin-bottom: 12px;
+}
+.fix {
+  margin-bottom: 16px;
+}
+.fix-problem {
+  font-size: 16px !important;
+  font-weight: 600;
+  color: var(--ink) !important;
+  margin-bottom: 6px !important;
+}
+.fix-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: start;
+}
+
+/* ---------- Glossary ---------- */
+.glossary {
+  margin: 32px 0 0;
+  display: grid;
+  gap: 0;
+}
+.term-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: 8px 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.glossary dt {
+  font-weight: 650;
+  font-size: 18px;
+}
+.glossary dd {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: #43362d;
+}
+.term-step {
+  font-size: 15px;
+  white-space: nowrap;
+}
+/* The glossary has no demo column, so let it use the full width. */
+#glossary {
+  grid-template-columns: minmax(0, 860px);
+}
+
+@media (max-width: 900px) {
+  .brief {
+    padding: 22px 18px 18px;
+  }
+  .q {
+    font-size: 18px;
+  }
+  .prompt {
+    padding: 16px 16px 12px;
+  }
+  .prompt-text {
+    font-size: 14px;
+    padding: 14px;
+  }
+  .fix-row {
+    grid-template-columns: 1fr;
+  }
+  .term-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+/* ---------- Live preview beside the brief ---------- */
+.preview {
+  position: sticky;
+  top: 40px;
+  margin-top: 188px; /* lines up with the top of the form */
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  padding: 18px 22px 14px;
+}
+.preview-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.preview .prompt-text {
+  max-height: 60vh;
+  overflow: auto;
+}
+.preview-note {
+  font-size: 15px;
+  color: var(--muted);
+  margin: 12px 0 0;
+}
+@media (max-width: 1180px) {
+  #brief > .demo {
+    display: none; /* on narrower screens the cards below show the same thing */
+  }
+}

@@ -29,3 +29,22 @@ Design: `docs/plans/2026-12-14-instructions-site-design.md`. Step plans live nex
 **Traps**
 - A test that crashes can leave its preview server running, and the next run fails with "preview exited 1" (the port is taken). Starting Vite through `npx` made it worse: killing `npx` doesn't stop Vite. Fix: start Vite directly with `node node_modules/vite/bin/vite.js` and stop it on exit.
 - Smooth scrolling (`scroll-behavior: smooth`) makes "jump to chapter" take time; the test waits for the page to arrive instead of using a fixed pause.
+
+## Step 2: The brief, prompt cards, download and glossary
+
+**Prompt that moved it forward:** "the prompt builder with a saved brief", and earlier: "The prompts might be generic because they might have a very specific thing in mind… This should be something that they are able to use as a resource to create on their own."
+
+**What was built**
+- `src/brief.js`: the reader's answers (subject, audience, inspiration, art style, mood, characters, 2 to 6 spreads each with a title and a moment, and which AI tools they use). Saved to `localStorage` on every keystroke; starts as the Ramayana example; one link resets it.
+- `src/prompts.js`: all 17 prompts, one place. Each is a template that returns "parts": plain text and words filled from the brief. The cards tint the filled words; the download joins the same parts into text. One source, so the card and the file can never disagree.
+- Every prompt has a "Why this works" note and, where we hit trouble, "If it goes wrong" follow-up prompts, each with its own Copy button. The content comes straight from the book's build log: the fake-checkerboard fix, the "I don't see an image" trap, the 100 ms flick window, the fwidth bug, the flat-shadow fix.
+- `src/glossary.js`: 29 terms with one-line meanings, each linked to its step, and "Say / Not" pairs shown as a "Words that work" panel in each chapter.
+- `src/cards.js`: draws the brief form (questions written as sentences), the cards, the panels, the glossary, a "Your book" summary in the contents, a live preview beside the brief, and the download (a Markdown file named after the reader's subject).
+- Copy uses the Clipboard API with an old-style fallback, and announces "Prompt copied" to screen readers.
+- Long prompts (the art master prompt) start folded, with "Show the whole prompt".
+
+**Bug found by the tests: the spread list vanished from the master prompt.** The template helper checked `'fill' in value` to spot filled words. JavaScript arrays have a built-in `fill()` method, so a LIST of parts also passed that check and was dropped. Fix: check `Array.isArray` first. Beginner trap: `in` also finds built-in methods, not just your own properties.
+
+**Tests added:** cards render with the Ramayana filled in; typing rewrites prompts live; changing the spread count changes the master prompt ("SPREAD 4", "20 images"); the brief survives a reload; Copy puts the filled text on the clipboard; Download names the file after the subject and contains every prompt; reset works; every glossary link points to a real chapter.
+
+**Design fixes after looking at the screenshots:** full stops after the answer boxes floated far from the words (removed); the "inspired by" answer was cut off (now full width); the glossary intro promised "words to avoid" that actually live in each chapter (reworded); the brief's empty right column now shows a live preview of one prompt rewriting itself as you type.

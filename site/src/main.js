@@ -7,6 +7,10 @@ import '@fontsource-variable/figtree/wght.css'; // reading + interface
 import '@fontsource/dm-mono/latin-400.css'; // prompts + labels
 import '@fontsource/dm-mono/latin-500.css';
 import './style.css';
+import { mountCards } from './cards.js';
+
+// Brief form, prompt cards, "words that work", glossary (all filled from the brief).
+mountCards();
 
 const STORE_KEY = 'recipes.bookflip.done';
 const chapters = [...document.querySelectorAll('section[data-chapter]')];

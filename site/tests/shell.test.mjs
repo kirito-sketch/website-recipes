@@ -53,7 +53,11 @@ async function open(options) {
 // ---------- Desktop ----------
 console.log('desktop 1440x900');
 {
-  const { page, errors, context } = await open({ viewport: { width: 1440, height: 900 } });
+  const { page, errors, context } = await open({
+    viewport: { width: 1440, height: 900 },
+    permissions: ['clipboard-read', 'clipboard-write'],
+    acceptDownloads: true,
+  });
 
   await check('fonts: headings Bricolage, body Figtree, prompts DM Mono, all loaded', async () => {
     const f = await page.evaluate(() => ({
@@ -116,6 +120,70 @@ console.log('desktop 1440x900');
       return out;
     });
     assert.deepEqual(bad, []);
+  });
+
+  // ---------- Step 2: the brief and the prompts ----------
+  const promptText = (id) => page.locator(`#prompt-${id} .prompt-body .prompt-text`).textContent();
+
+  await check('prompt cards render in their chapters, with the Ramayana filled in', async () => {
+    const n = await page.locator('.prompt').count();
+    assert.ok(n >= 15, `only ${n} prompt cards`);
+    assert.match(await promptText('3-1'), /the Ramayana/);
+    assert.ok((await page.locator('#prompt-3-1 .fill').count()) > 0, 'no tinted words from the brief');
+  });
+
+  await check('typing in the brief rewrites the prompts live', async () => {
+    await page.fill('#brief-subject', 'city birds');
+    assert.match(await promptText('3-1'), /storybook about city birds/);
+    assert.match(await page.locator('.toc-side .your-book').textContent(), /city birds · 3 spreads/);
+  });
+
+  await check('changing the number of spreads changes the master prompt', async () => {
+    await page.selectOption('#brief-count', '4');
+    await page.fill('#spread-3-title', 'Night Shift');
+    const text = await promptText('3-2');
+    assert.match(text, /SPREAD 4: "Night Shift"/);
+    assert.match(text, /make 20 images/);
+  });
+
+  await check('the brief survives a reload', async () => {
+    await page.reload();
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.inputValue('#brief-subject'), 'city birds');
+    assert.equal(await page.inputValue('#spread-3-title'), 'Night Shift');
+  });
+
+  await check('Copy puts the filled-in prompt on the clipboard', async () => {
+    await page.locator('#prompt-3-1 .prompt-head .copy').click();
+    const clip = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(clip, /^Create a character reference sheet for a storybook about city birds/);
+    assert.equal(await page.locator('#prompt-3-1 .prompt-head .copy').textContent(), 'Copied');
+  });
+
+  await check('Download gives one file with every prompt, filled in', async () => {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('.download .button')]);
+    assert.equal(download.suggestedFilename(), 'storybook-prompts-city-birds.md');
+    const fs = await import('node:fs/promises');
+    const text = await fs.readFile(await download.path(), 'utf8');
+    assert.match(text, /# Storybook prompts: city birds/);
+    assert.match(text, /### 11\.1 /);
+    assert.match(text, /SPREAD 4: "Night Shift"/);
+    assert.ok(!text.includes('[object'), 'broken template output');
+  });
+
+  await check('reset brings back the Ramayana example', async () => {
+    await page.click('.brief .link-button');
+    assert.equal(await page.inputValue('#brief-subject'), 'the Ramayana');
+    assert.equal(await page.inputValue('#brief-count'), '3');
+  });
+
+  await check('glossary lists the terms, each linked to its step', async () => {
+    const rows = await page.locator('.glossary .term-row').count();
+    assert.ok(rows >= 25, `only ${rows} terms`);
+    const broken = await page.evaluate(() =>
+      [...document.querySelectorAll('.glossary .term-step')].filter((a) => !document.querySelector(a.getAttribute('href'))).length
+    );
+    assert.equal(broken, 0);
   });
 
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/desktop.png`, fullPage: true });
