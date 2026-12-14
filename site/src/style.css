@@ -213,6 +213,116 @@ section[data-chapter] > .demo {
   aspect-ratio: 16 / 9;
   min-height: 0;
 }
+/* The live book in the hero. */
+.hero-plate {
+  margin-left: 0;
+  margin-right: 0;
+  margin-bottom: 0;
+}
+.hero-book {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  /* Up and down still scroll the page on phones; sideways turns the page. */
+  touch-action: pan-y;
+}
+.hero-book:focus-visible {
+  outline: 3px solid var(--plate-ink);
+  outline-offset: -6px;
+}
+.hero-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--plate-ink);
+  pointer-events: none; /* only the buttons take clicks, so drags reach the book */
+}
+.hero-controls > * {
+  pointer-events: auto;
+}
+.hero-arrow {
+  width: 48px;
+  height: 48px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: opacity 0.3s, background-color 0.2s;
+}
+.hero-arrow svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hero-arrow:hover,
+.hero-arrow:focus-visible,
+.hero-full:hover,
+.hero-full:focus-visible {
+  background: rgba(233, 220, 203, 0.1);
+}
+.hero-arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+  background: transparent;
+}
+.hero-dots {
+  display: flex;
+}
+.hero-dots button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.hero-dots button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--plate-ink);
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+.hero-dots button[aria-current='true']::before {
+  opacity: 1;
+}
+.hero-full {
+  position: absolute;
+  right: 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius-button);
+  color: inherit;
+  font-size: 16px;
+  text-decoration: none;
+}
+.hero-arrow:focus-visible,
+.hero-dots button:focus-visible,
+.hero-full:focus-visible {
+  outline: 2px solid var(--plate-ink);
+  outline-offset: 1px;
+}
+
 .lede {
   font-size: 22px;
   line-height: 1.55;
@@ -429,6 +539,15 @@ section[data-chapter] > .demo {
   }
   .hero {
     padding: 40px 0 64px;
+  }
+  /* Narrow plate: arrows to the left so the full-screen link fits beside them. */
+  .hero-controls {
+    justify-content: flex-start;
+    padding-left: 8px;
+  }
+  .hero-full {
+    right: 8px;
+    font-size: 15px;
   }
   .hero-plate {
     aspect-ratio: 4 / 3.4; /* phones: the book needs more height than 16:9 */

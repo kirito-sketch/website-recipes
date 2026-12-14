@@ -45,6 +45,7 @@ async function open(options) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
   await page.goto(URL);
   await page.evaluate(() => document.fonts.ready);
   return { page, errors, context };
@@ -186,6 +187,50 @@ console.log('desktop 1440x900');
     assert.equal(broken, 0);
   });
 
+
+  // ---- The live book in the hero ----
+  const currentDot = () =>
+    page.locator('.hero-dots button').evaluateAll((ds) => ds.findIndex((d) => d.getAttribute('aria-current') === 'true'));
+
+  await check('the hero book draws the Ramayana, with 3 page dots', async () => {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.locator('.hero-dots button').nth(2).waitFor();
+    assert.equal(await page.locator('.hero-dots button').count(), 3);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(800);
+    // A blank or one-colour canvas makes a tiny PNG; the painted book makes a big one.
+    const png = await page.locator('.hero-book').screenshot();
+    assert.ok(png.length > 60000, `canvas screenshot is only ${png.length} bytes`);
+  });
+
+  await check('the next arrow turns the page; first page has no back arrow', async () => {
+    assert.equal(await page.locator('.hero-prev').isDisabled(), true);
+    await page.locator('.hero-next').click();
+    assert.equal(await currentDot(), 1);
+    assert.equal(await page.locator('.hero-prev').isDisabled(), false);
+    await page.waitForTimeout(1400); // let the turn finish
+    await page.locator('.hero-dots button').first().click();
+    assert.equal(await currentDot(), 0);
+    await page.waitForTimeout(1400);
+  });
+
+  await check('arrow keys turn the book only when it has focus', async () => {
+    await page.locator('h1').click();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await currentDot(), 0, 'arrow key turned the book while reading');
+    await page.locator('.hero-book').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await currentDot(), 1);
+    await page.waitForTimeout(1400);
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await currentDot(), 0);
+    await page.waitForTimeout(1400);
+  });
+
+  await check('the full-screen link goes to /book/', async () =>
+    assert.equal(await page.locator('.hero-full').getAttribute('href'), '/book/'));
+
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/desktop.png`, fullPage: true });
   await check('no console errors (desktop)', async () => assert.deepEqual(errors, []));
   await context.close();
@@ -224,6 +269,41 @@ console.log('phone (iPhone 13)');
   await page.evaluate(() => window.scrollTo(0, 0));
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/phone.png` });
   await check('no console errors (phone)', async () => assert.deepEqual(errors, []));
+  await context.close();
+}
+
+// ---------- The full-screen book ----------
+console.log('full-screen book (/book/)');
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+  await page.goto(`${URL}book/`);
+
+  await check('the book fills the screen, with arrows, 3 dots and a way back', async () => {
+    await page.locator('.dots button').nth(2).waitFor();
+    const box = await page.locator('#scene').boundingBox();
+    assert.equal(Math.round(box.width), 1440);
+    assert.equal(Math.round(box.height), 900);
+    assert.equal(await page.locator('.back').getAttribute('href'), '/');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(800);
+    const png = await page.locator('#scene').screenshot();
+    assert.ok(png.length > 60000, `canvas screenshot is only ${png.length} bytes`);
+  });
+
+  await check('arrow keys turn the page anywhere on this page', async () => {
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('.dots button').nth(1).getAttribute('aria-current'), 'true');
+  });
+
+  await page.waitForTimeout(1400);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/book.png` });
+  await check('no console errors or missing files (/book/)', async () => assert.deepEqual(errors, []));
   await context.close();
 }
 

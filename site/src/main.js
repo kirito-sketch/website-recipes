@@ -11,6 +11,8 @@ import { mountCards } from './cards.js';
 
 // Brief form, prompt cards, "words that work", glossary (all filled from the brief).
 mountCards();
+// The 3D book is big (Three.js), so it loads after the text is on screen.
+import('./hero.js').then((m) => m.mountHeroBook());
 
 const STORE_KEY = 'recipes.bookflip.done';
 const chapters = [...document.querySelectorAll('section[data-chapter]')];

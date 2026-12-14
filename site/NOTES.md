@@ -48,3 +48,22 @@ Design: `docs/plans/2026-12-14-instructions-site-design.md`. Step plans live nex
 **Tests added:** cards render with the Ramayana filled in; typing rewrites prompts live; changing the spread count changes the master prompt ("SPREAD 4", "20 images"); the brief survives a reload; Copy puts the filled text on the clipboard; Download names the file after the subject and contains every prompt; reset works; every glossary link points to a real chapter.
 
 **Design fixes after looking at the screenshots:** full stops after the answer boxes floated far from the words (removed); the "inspired by" answer was cut off (now full width); the glossary intro promised "words to avoid" that actually live in each chapter (reworded); the brief's empty right column now shows a live preview of one prompt rewriting itself as you type.
+
+## Step 3: The real book on the page
+
+**Prompt that moved it forward:** "yes" to: "turning the book into shared code, the live Ramayana book at the top of the page, and a full-screen `/book/` page."
+
+**What was built**
+- The book's code moved into one reusable function, `createBook(canvas, options)`, in `experiments/book-flip/src/book.js`. The arrows and dots (`nav.js`) and the test panel (`testPanel.js`) are separate, so the recipe page can use the book without the panel. One-line reason: one copy of the book means a fix shows up in both places.
+- The experiment page still works the same way: the earlier drag and flick tests pass unchanged.
+- The hero now shows the live book: drag a page, click the arrows or dots, or focus the book and use the arrow keys. Arrow keys only turn it when it has focus, so reading the page with the keyboard doesn't flip pages by accident.
+- `/book/` is the book full screen, with a way back. Press G there for the test panel.
+- The book loads after the text (Three.js is about 650 kB), and only draws while it's on screen.
+- On phones, sideways drags turn the page and up/down still scrolls (`touch-action: pan-y`).
+- `vercel.json` now builds `site/`: the root address shows the recipe, and the book lives at `/book/`. Only `site/` is installed; the shared book code finds its packages there.
+
+**Framing fixes found by looking at screenshots**
+- First try: the book sat small and low with empty dark space above. Moving the camera closer made it bigger, but a page held half-turned then stuck out of the top. The empty space above the book is where a turning page stands up, so it has to stay. The fix was to move the camera a little further back on the wide hero (`minDistance` 7.2), and check with a screenshot of a page held mid-turn.
+- On phones the book touched the arrows. A new `lift` option moves the picture up a few pixels. Giving the arrows a separate strip didn't work: the lit "table" is lighter than the strip, and you could see the seam.
+
+**Tests added:** the hero book draws (and isn't a blank box), it has 3 dots, the next arrow turns it, arrow keys only work when the book has focus, the full-screen link, and `/book/` fills the screen, turns with the keys, and loads every picture with no missing files.

@@ -36,6 +36,7 @@ const DEFAULTS = {
   // Camera framing: how much width around the open book (4 units) to keep.
   fitWidth: 4.9,
   minDistance: 6.4,
+  lift: 0, // move the book up this many pixels, to leave room for controls below it
   onChange: null, // called with the open spread's index after every change
 };
 
@@ -410,6 +411,8 @@ export function createBook(canvas, options = {}) {
     const dist = Math.max(distForWidth, opts.minDistance);
     camera.position.copy(CAMERA_TARGET).addScaledVector(CAMERA_DIR, dist);
     camera.lookAt(CAMERA_TARGET);
+    // Shift the picture (not the book) so it sits higher in the canvas.
+    if (opts.lift) camera.setViewOffset(w, h, 0, opts.lift, w, h);
     camera.updateProjectionMatrix();
   }
   const sizeWatcher = new ResizeObserver(resize);

@@ -32,9 +32,20 @@
         <header class="hero">
           <p class="label">Recipe 01 · A storybook with turning pages</p>
           <h1>How I made a storybook you can turn with your hand</h1>
-          <div class="hero-plate plate" aria-label="The finished book (arrives in step 3)">
-            <p class="plate-note">The finished Ramayana book will be here, ready to turn.</p>
-          </div>
+          <figure class="hero-plate plate">
+            <canvas class="hero-book" tabindex="0" aria-label="The Ramayana storybook. Drag a page, or use the arrow keys, to turn it."></canvas>
+            <figcaption class="hero-controls">
+              <button class="hero-arrow hero-prev" type="button" aria-label="Previous page">
+                <svg viewBox="0 0 48 24" aria-hidden="true"><path d="M46 12H4M14 3 3 12l11 9" /></svg>
+              </button>
+              <span class="hero-dots" role="group" aria-label="Pages"></span>
+              <button class="hero-arrow hero-next" type="button" aria-label="Next page">
+                <svg viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h42M34 3l11 9-11 9" /></svg>
+              </button>
+              <a class="hero-full" href="/book/">Open full screen</a>
+            </figcaption>
+            <p class="plate-note hero-fallback" hidden>The book needs WebGL, which this browser has turned off.</p>
+          </figure>
           <div class="hero-text">
             <p class="lede">
               I saw

@@ -582,3 +582,7 @@ Also added `"engines": {"node": ">=20.19"}` to `package.json`, because Vite 8 ne
 - Shader: `uv += moveFactor * uHover`, next to the turn parallax.
 - The value glides toward the mouse each frame (`lerp` 0.06) instead of jumping, and relaxes to centre when the mouse leaves the window. Mouse only: a finger has no hover.
 - Test panel: "parallax: move per layer" > "follow mouse" (0 = off, default 0.3).
+
+## The book as a reusable module
+
+The book now lives in `src/book.js` as `createBook(canvas, options)`, so the instructions site can show the same book. `main.js` is a thin wrapper that adds the arrows, dots and test panel. Options: background and table colours, keyboard (`'window'`, `'canvas'` or off), drag, hover, camera framing (`fitWidth`, `minDistance`, `lift`), and `onChange`. It sizes itself to its canvas (not the window), and `dispose()` frees the graphics memory. The drag and flick tests passed unchanged after the move.
