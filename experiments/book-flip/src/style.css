@@ -4,6 +4,12 @@ body {
   height: 100%;
   background: #141018;
   overflow: hidden;
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+
+/* The test panel (lil-gui) has its own font setting. */
+.lil-gui {
+  --font-family: 'DM Sans', system-ui, sans-serif;
 }
 
 #scene {

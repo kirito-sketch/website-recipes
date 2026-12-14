@@ -10,6 +10,8 @@
     "clean-art": "node scripts/clean-art.mjs"
   },
   "dependencies": {
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/lora": "^5.3.1",
     "gsap": "^3.15.1",
     "lil-gui": "^0.21.0",
     "three": "^0.187.0"

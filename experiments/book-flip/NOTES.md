@@ -541,3 +541,14 @@ Also added `"engines": {"node": ">=20.19"}` to `package.json`, because Vite 8 ne
 - If you *also* set "Root Directory" to `experiments/book-flip` in the Vercel settings, that is fine too: Vercel then ignores the top-level `vercel.json` and detects Vite by itself. Pick one approach, do not mix half of each.
 - If the repo does not even appear in Vercel's "Import" list, that is a GitHub permission problem, not a code problem: Vercel's GitHub app has not been given access to that repo (GitHub settings, Applications, Vercel, Repository access).
 - `dist/` is in `.gitignore` on purpose. Vercel builds it fresh; never commit it.
+
+## Fonts: Lora and DM Sans
+
+**Prompt:** "swap in a real font lora and dm sans"
+
+- **Lora** for the story text printed on the pages, **DM Sans** for the interface (the test panel, and any future on-screen labels).
+- Installed with npm as `@fontsource/lora` and `@fontsource/dm-sans`, importing only the Latin files and only the weights used (Lora 400, DM Sans 400 and 500). One-line reason: the font files ship with the site, so there is no call to Google Fonts and no layout jump from a slow third party.
+- **Trap: canvas text does not wait for fonts.** The story text is drawn onto a canvas, then used as a texture. If Lora has not finished downloading, the canvas silently draws in the fallback font and never updates. Fix: `document.fonts.load('50px "Lora"')`, then redraw the text textures.
+- **Trap: lil-gui ignores the page font.** It has its own setting, the CSS variable `--font-family` on `.lil-gui`.
+- Checked in the browser that `Lora 400` and `DM Sans` are actually loaded (not just a look-alike fallback).
+- Side fix: Three r18x removed `PCFSoftShadowMap` and printed a warning while falling back to `PCFShadowMap`. Now set to `PCFShadowMap` directly: same look, clean console.

@@ -9,6 +9,13 @@
 // Turning a sheet hides one spread and reveals the next. GSAP animates each
 // sheet's own turn progress. Right arrow = next spread, left arrow = previous.
 import * as THREE from 'three';
+// Fonts ship with the site (npm "fontsource" packages, Latin letters only), so
+// there is no request to Google Fonts and nothing to break if it is blocked.
+//   Lora    = the story text printed on the pages
+//   DM Sans = the interface (test panel and anything else on screen)
+import '@fontsource/lora/latin-400.css';
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-500.css';
 import GUI from 'lil-gui';
 import { gsap } from 'gsap';
 import { SPREADS, LEFT_LAYERS, RIGHT_LAYERS, MOVE, layerUrl, layoutFor } from './pages.js';
@@ -19,7 +26,9 @@ const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft-edged shadows
+// PCFShadowMap: filtered (soft-edged) shadows. Three r18x removed
+// PCFSoftShadowMap and quietly falls back to this one anyway.
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#141018');
@@ -92,6 +101,15 @@ function makeSide(spreadIndex, layers, back) {
 const leftPages = SPREADS.map((_, k) => makeSide(k, LEFT_LAYERS, true));
 const rightPages = SPREADS.map((_, k) => makeSide(k, RIGHT_LAYERS, false));
 const allPages = [...leftPages, ...rightPages];
+
+// The story text is drawn onto a canvas, and a canvas can't wait for a font:
+// if Lora hasn't downloaded yet it silently uses a fallback font. So once Lora
+// is ready, draw the text again.
+function redrawText() {
+  const ti = RIGHT_LAYERS.indexOf('text');
+  rightPages.forEach((m) => m.userData.uniforms[`uLayer${ti}`].value.userData.redraw({ glow: settings.glow }));
+}
+document.fonts.load('50px "Lora"').then(redrawText);
 
 // ---- The book --------------------------------------------------------------
 // Each page is 2 x 3 units (the art is 2:3). The spine is at x = 0.
@@ -308,10 +326,7 @@ function buildLayoutFolder() {
 onSpreadChange();
 
 const textFolder = gui.addFolder('body text').close();
-textFolder.add(settings, 'glow', 0, 1, 0.01).name('glow strength').onChange((g) => {
-  const ti = RIGHT_LAYERS.indexOf('text');
-  rightPages.forEach((m) => m.userData.uniforms[`uLayer${ti}`].value.userData.redraw({ glow: g }));
-});
+textFolder.add(settings, 'glow', 0, 1, 0.01).name('glow strength').onChange(redrawText);
 
 const showFolder = gui.addFolder('show layers').close();
 ALL.forEach((n) => showFolder.add(show, n));
