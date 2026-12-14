@@ -10,12 +10,22 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
 
-#sea {
+#sea, .paper {
   position: fixed;
-  inset: 0;
+  left: 0;
+  top: 0;
   width: 100vw;
   height: 100vh;
+  height: 100lvh; /* phones: the full height, even while the address bar shows */
   display: block;
+}
+
+/* Paper grain over everything (made in src/paper.js). "multiply" only darkens. */
+.paper {
+  pointer-events: none;
+  background-size: 512px 512px;
+  mix-blend-mode: multiply;
+  opacity: 0.8;
 }
 
 #journey { height: 1000vh; }
@@ -105,10 +115,37 @@ html.lenis, html.lenis body { height: auto; }
 .loading {
   position: fixed;
   inset: 0;
+  z-index: 2;
   display: grid;
   place-items: center;
   background: var(--paper);
-  font: 16px/1.4 system-ui, sans-serif;
+  font: italic 20px/1.4 var(--serif);
   transition: opacity 0.8s ease;
 }
 .loading.is-done { opacity: 0; pointer-events: none; }
+
+/* ---------- Phones and tall screens ----------
+   The paintings sit as a band in the middle (see resize() in main.js), so the
+   poem moves below them, onto the paper, at a size made for a phone. */
+@media (max-aspect-ratio: 4/5) {
+  .stanza, .stanza-right {
+    left: 7vw;
+    right: 7vw;
+    top: auto;
+    bottom: 7vh;
+    width: auto;
+    max-width: none;
+    font-size: clamp(18px, 4.6vw, 24px);
+  }
+  /* On the paper, the night stanza goes back to dark ink. */
+  .stanza-night { color: var(--ink); }
+  .stanza-night::before {
+    background: radial-gradient(closest-side, rgb(241 235 223 / 0.86) 45%, rgb(241 235 223 / 0));
+  }
+  .ending { left: 7vw; right: 7vw; bottom: auto; top: 6vh; color: var(--ink); font-size: 15px; }
+  .title h1 { font-size: clamp(30px, 9vw, 44px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading { transition: none; }
+}

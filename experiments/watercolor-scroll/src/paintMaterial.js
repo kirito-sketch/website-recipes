@@ -107,7 +107,9 @@ const fragmentShader = /* glsl */ `
     float soft = 1.0;
     if (uSoft > 0.0) {
       float d = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
-      d += (blotch - 0.5) * uSoft * 0.7;
+      // Noise only pulls the edge inward, so the very edge is always fully clear.
+      // (Pushing outward too left a faint straight cut where it reached the edge.)
+      d -= blotch * uSoft * 0.7;
       soft = smoothstep(0.0, uSoft, d);
     }
 

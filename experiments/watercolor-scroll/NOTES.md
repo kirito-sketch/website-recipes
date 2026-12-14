@@ -362,3 +362,73 @@ on the right, because the ice cliff fills the left.
   with no blur or movement.
 - **Old words: "swound"** (a swoon, a faint) and **"Thorough"** (through) are
   Coleridge's own spellings. Keep them: they're in the text you were given.
+
+---
+
+## Step f: Paper grain, idle motion, polish, and phones
+
+**Paper grain (`src/paper.js`).** A small picture of paper texture is made in
+the browser when the page opens (no file to download): soft unevenness at
+three sizes plus a fine "tooth", made so it repeats without seams. It's laid
+over the whole page with `mix-blend-mode: multiply`, which only darkens, so
+the paintings look painted *on* the paper. The words sit above it, so they
+stay crisp.
+
+**Idle motion: alive when you stop scrolling.** Each picture can have gentle
+motion (`idle` in `src/scenes.js`): ships bob and roll on the swell, the
+albatross glides up and down and drifts, the fog drifts sideways, and water
+shimmers inside its picture (the shader nudges where it reads the picture,
+in slow waves). The heat haze shimmers hardest. The camera "breathes", like a
+hand holding it. Every motion is a slow sine wave (a smooth back-and-forth),
+each with its own speed and starting point, so nothing moves in step.
+
+One deliberate exception: **the ship in scene 4 doesn't move at all.** The
+stanza is "Day after day, day after day, / We stuck, nor breath nor motion",
+and after five scenes of gentle movement, total stillness is what you notice.
+
+**Phones.**
+- **The view widens on tall screens.** The normal view on a phone showed a thin
+  slice of each scene. Now the camera widens its view until at least 15 metres
+  of the sky fits across (`resize()` in `src/main.js`). The scenes become a
+  band in the middle with paper above and below.
+- **The poem moves below the painting,** onto that paper, at phone size. The
+  night stanza goes back to dark ink there, since it sits on paper, not sky.
+- **Lighter work for the phone:** fewer pixels (at most 1.5 per screen dot, not
+  2), no edge smoothing, and simpler noise in the paint (3 layers, not 5).
+- `100lvh` for the full-screen canvas, so it doesn't jump when the phone's
+  address bar slides away.
+
+**Reduced motion.** People who ask their device for less motion get no idle
+movement, no smooth-scroll effect, and a plain fade for the words (no blur or
+movement). The paint still spreads: it's how the pictures appear, not
+decoration.
+
+**Polish:** the loading screen in the poem's serif, a page description for
+search engines and link previews, and the browser bar in paper colour on
+phones.
+
+**What we tried and changed:**
+- **The first paper grain looked like marble** (big grey blotches). We cut its
+  strength by about two thirds. It should be felt more than seen.
+- **Hard straight lines on phones.** The taller phone view showed edges that
+  were always off-screen on a laptop: the bottom of the ice floes, and a faint
+  haze around the ship picture whose rectangle edge showed against the paper.
+  Every picture now gets a slightly faded, ragged edge, and the floes a wide one.
+- **A faint straight cut along the top of the scene 2 sky, even with the fade
+  on.** We found it by hiding the pictures one at a time, then changing the
+  fade width: the cut didn't move, so it wasn't a picture's content. The cause:
+  to make the faded edge ragged, we pushed it in and out with noise, and where
+  the noise pushed *outward* at the very edge, the fade never reached zero.
+  Now the noise only pulls the edge inward. This bug was in every faded edge
+  all along; the phone view just made it visible.
+
+**Beginner notes:**
+- **Test on a tall screen early.** A wide screen hides your pictures' edges;
+  a phone shows them all. Chrome's device toolbar (Cmd/Ctrl + Shift + M in
+  the developer tools) is enough to see it.
+- **To find which layer causes a glitch, hide them one at a time.** It's quicker
+  than guessing. We did it from the browser console with
+  `__sea.paintings[3].mesh.visible = false`.
+- **"Multiply" for texture over everything:** white leaves things as they are,
+  grey darkens. So a mostly white texture adds grain without washing anything
+  out.
