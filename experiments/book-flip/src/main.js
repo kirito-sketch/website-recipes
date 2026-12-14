@@ -1,10 +1,13 @@
-// Step b: one flat page lying on the table, showing all its layers stacked
-// by a single material. A small panel lets you switch pages and toggle layers.
+// Step c: one flat page with layer PARALLAX.
+// Drag "flip progress" (or use the left/right arrow keys) and each layer slides
+// inside the page by its own amount. Also: per-layer size/position fixes and a
+// soft glow behind the body text.
 import * as THREE from 'three';
 import GUI from 'lil-gui';
-import { PAGES, LAYER_NAMES, layerUrl } from './pages.js';
+import { gsap } from 'gsap';
+import { PAGES, LAYER_NAMES, ALL_LAYERS, MOVE, layerUrl, layoutFor } from './pages.js';
 import { makeTextTexture } from './textLayer.js';
-import { makePageMaterial, LAYER_COUNT } from './pageMaterial.js';
+import { makePageMaterial } from './pageMaterial.js';
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -43,7 +46,7 @@ function loadPageTextures(page) {
   const textures = LAYER_NAMES.map((name, i) =>
     page.missing.includes(name) ? emptyTex : prepare(loader.load(layerUrl(page.id, i)))
   );
-  textures.push(prepare(makeTextTexture(page.text, page.textColor)));
+  textures.push(prepare(makeTextTexture(page)));
   return textures;
 }
 
@@ -60,36 +63,98 @@ page.rotation.x = -Math.PI / 2; // lie flat, top of the art pointing away from u
 page.position.y = 0.01; // a hair above the ground so they don't flicker
 scene.add(page);
 
-// ---- Test panel ----------------------------------------------------------
-const settings = { page: 1 };
-const layerToggles = Object.fromEntries([...LAYER_NAMES, 'body text'].map((n) => [n, true]));
+// ---- Live settings (start from pages.js, changed by the panel) ------------
+const settings = { page: 1, progress: 0, glow: 0.85 };
+const move = { ...MOVE };
+const layouts = PAGES.map((p) => Object.fromEntries(ALL_LAYERS.map((n) => [n, layoutFor(p, n)])));
+const show = Object.fromEntries(ALL_LAYERS.map((n) => [n, true]));
 
-const gui = new GUI({ title: 'Step b: layers' });
-gui.add(settings, 'page', { '1: The Forest Path': 1, '2: The Great Leap': 2, '3: Coming Home': 3 })
-  .name('page')
-  .onChange((v) => {
-    page.material = materials[v - 1];
-    applyToggles();
-  });
-const layerFolder = gui.addFolder('show layers');
-Object.keys(layerToggles).forEach((name) => layerFolder.add(layerToggles, name).onChange(applyToggles));
+const current = () => settings.page - 1;
 
-function applyToggles() {
-  const vis = page.material.userData.uniforms.uVisible.value;
-  Object.values(layerToggles).forEach((on, i) => {
-    if (i < LAYER_COUNT) vis[i] = on ? 1 : 0;
+// Copy the live settings into every page material's shader values.
+function syncUniforms() {
+  materials.forEach((m, pi) => {
+    const u = m.userData.uniforms;
+    u.uProgress.value = settings.progress;
+    ALL_LAYERS.forEach((name, i) => {
+      const l = layouts[pi][name];
+      u.uXform.value[i].set(l.scale, l.x, l.y, move[name]);
+      u.uVisible.value[i] = show[name] ? 1 : 0;
+    });
   });
 }
 
-// Number keys 1-3 also switch pages.
+function setPage(n) {
+  settings.page = n;
+  page.material = materials[n - 1];
+  buildLayoutFolder();
+  gui.controllersRecursive().forEach((c) => c.updateDisplay());
+}
+
+// ---- Test panel ----------------------------------------------------------
+const gui = new GUI({ title: 'Step c: parallax' });
+gui.add(settings, 'page', { '1: The Forest Path': 1, '2: The Great Leap': 2, '3: Coming Home': 3 })
+  .name('page')
+  .onChange(setPage);
+gui.add(settings, 'progress', 0, 1, 0.001).name('flip progress').listen();
+gui.add({ play: () => playPreview() }, 'play').name('▶ play 0 → 1 → 0');
+
+const moveFolder = gui.addFolder('parallax: move per layer');
+ALL_LAYERS.forEach((n) => moveFolder.add(move, n, -0.3, 0.3, 0.005));
+
+let layoutFolder;
+function buildLayoutFolder() {
+  if (layoutFolder) layoutFolder.destroy();
+  layoutFolder = gui.addFolder(`layout fixes: page ${settings.page}`);
+  ALL_LAYERS.forEach((n) => {
+    const f = layoutFolder.addFolder(n).close();
+    const l = layouts[current()][n];
+    f.add(l, 'scale', 0.4, 1.5, 0.005);
+    f.add(l, 'x', -0.5, 0.5, 0.005);
+    f.add(l, 'y', -0.5, 0.5, 0.005);
+  });
+  layoutFolder.close();
+}
+buildLayoutFolder();
+
+const textFolder = gui.addFolder('body text');
+textFolder.add(settings, 'glow', 0, 1, 0.01).name('glow strength').onChange((g) => {
+  materials.forEach((m) => m.userData.uniforms.uLayer5.value.userData.redraw({ glow: g }));
+});
+
+const showFolder = gui.addFolder('show layers').close();
+ALL_LAYERS.forEach((n) => showFolder.add(show, n));
+
+gui.add({ copy: copyLayout }, 'copy').name('copy layout + move values');
+
+// Copies the current numbers so they can be pasted back into pages.js.
+function copyLayout() {
+  const out = {
+    MOVE: move,
+    layouts: Object.fromEntries(PAGES.map((p, i) => [p.id, layouts[i]])),
+  };
+  const json = JSON.stringify(out, null, 2);
+  console.log(json);
+  navigator.clipboard?.writeText(json).then(
+    () => alert('Copied! Paste it into the chat.'),
+    () => alert('Could not copy automatically: open the browser console to see the values.')
+  );
+}
+
+// Preview: GSAP animates the progress value there and back.
+function playPreview() {
+  gsap.killTweensOf(settings);
+  settings.progress = 0;
+  gsap.to(settings, { progress: 1, duration: 1.4, ease: 'power2.inOut', yoyo: true, repeat: 1 });
+}
+
+// Keys: 1-3 pick a page, left/right arrows nudge the progress, space plays.
 window.addEventListener('keydown', (e) => {
   const n = Number(e.key);
-  if (n >= 1 && n <= 3) {
-    settings.page = n;
-    gui.controllersRecursive()[0].updateDisplay();
-    page.material = materials[n - 1];
-    applyToggles();
-  }
+  if (n >= 1 && n <= 3) setPage(n);
+  if (e.key === 'ArrowRight') settings.progress = Math.min(1, settings.progress + 0.05);
+  if (e.key === 'ArrowLeft') settings.progress = Math.max(0, settings.progress - 0.05);
+  if (e.key === ' ') playPreview();
 });
 
 // ---- Render loop -----------------------------------------------------------
@@ -103,4 +168,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-renderer.setAnimationLoop(() => renderer.render(scene, camera));
+renderer.setAnimationLoop(() => {
+  syncUniforms();
+  renderer.render(scene, camera);
+});

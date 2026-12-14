@@ -191,3 +191,64 @@ cleaned layers looks clean against the backgrounds.
 - A sampler (texture) can be passed into a GLSL function (`addLayer(colour,
   layer, visible)`), which keeps the stacking code short.
 - Body text font is Georgia for now (a placeholder; it's on every computer).
+
+---
+
+## Step c: Layer parallax + layout fixes + text glow
+
+**What moved it forward:** "yes push it and do step c with both fixes", meaning
+both (1) per-layer size/position controls and (2) a soft glow behind the
+body text.
+
+**First, we measured the art** (a quick script finding where each layer's
+visible pixels are). ChatGPT's characters span 21-22% to 77-83% of the page
+height (we asked for about 50%), and headlines are 25% tall. Measuring first
+meant the starting numbers were calculated, not guessed.
+
+**What we built:**
+- **Parallax in the shader.** Each layer has a "move factor". The shader reads
+  each layer from a spot shifted sideways by `move x flipProgress`. Starting
+  values (fraction of page width at full flip): background 0.02, midground
+  0.05, characters 0.09, foreground 0.12, headline 0.06, text 0.03. Bigger =
+  feels closer.
+- **Layout fixes in the shader**, the same mechanism: per layer, per page
+  `scale`, `x`, `y`. The art files are untouched; the shader just reads them
+  smaller, bigger or shifted. Characters at 80%, headlines at 65% moved up.
+- **Text glow:** a soft oval of colour painted behind the words on the text
+  canvas (cream on pages 1 and 3, dark indigo on page 2). It fades to nothing
+  at its edges, so there's no hard box.
+- **Test panel:** flip progress slider (also the left/right arrow keys), a
+  "play" button (space) that uses GSAP to animate 0 → 1 → 0, sliders for every
+  move factor and layout value, glow strength, and a **"copy layout + move
+  values"** button that copies the numbers so the designer can paste them back
+  to the AI to make them permanent.
+- All numbers live in `src/pages.js` as plain data.
+
+**Dead end 1: edges showing during the slide.** With the trees, gateway
+pillars and waves at their original size, sliding them left revealed a strip
+at the right edge where the layer simply ended. **Fix: "bleed".** Enlarge any
+layer that touches the page edge so there's spare art beyond the edge
+(background 106%, midground 110%, foreground 120%). Lesson for the art prompts:
+ask for edge-touching layers with extra margin, or plan to enlarge them.
+
+**Dead end 2 (our mistake): the page 3 diyas disappeared.** Scaling grows a
+layer from the page CENTRE, so enlarging a layer that sits at the bottom also
+pushes it further down. On page 3 the diyas went right off the page. Fixed by
+re-tuning each page's foreground `y` after scaling. Beginner trap: when you
+scale a layer that hugs an edge, re-check its position.
+
+**Technical choices (one line each):**
+- **Outside-the-image pixels count as transparent** (`step()` checks in the
+  shader): otherwise the GPU repeats the edge pixels and smears them across
+  the page.
+- **Layout and parallax use the same maths** (move where we read the image), so
+  there's one simple formula instead of two systems.
+- **Uniforms are refreshed every frame from plain JS objects:** sliders just
+  change numbers; no extra wiring per slider.
+
+**What worked:** all three pages slide convincingly in depth. The characters
+move against the background, and the foreground moves most. With the glow, the
+text reads on all pages.
+
+**Open taste questions for the designer:** the page 1 lotuses are now mostly
+cropped at the bottom, and the move amounts may want to be stronger or subtler.
