@@ -22,14 +22,17 @@ export function layerUrl(spreadId, layer) {
 
 // PARALLAX: how far each layer slides inside its page during a turn
 // (fraction of the page width). Bigger number = feels closer to you.
+// The far layers barely move and the near ones move a lot: it's the GAP
+// between them that makes you see depth. (The first values, 0.02 to 0.12, were
+// too timid: you couldn't tell the layers were separate.)
 export const MOVE = {
-  background: 0.02,
-  midground: 0.05,
-  characters: 0.09,
-  foreground: 0.12,
-  'background-right': 0.02,
-  headline: 0.07,
-  text: 0.04,
+  background: 0.03,
+  midground: 0.1,
+  characters: 0.2,
+  foreground: 0.32,
+  'background-right': 0.03,
+  headline: 0.16,
+  text: 0.09,
 };
 
 // LAYOUT: per-spread fixes for art that didn't come out at the size we asked for.

@@ -46,7 +46,7 @@ function drawText(ctx, page, { glow }) {
   // The text now has the right-hand page to itself, so it can be bigger.
   const fontSize = 50;
   const lineHeight = fontSize * 1.45;
-  ctx.font = `${fontSize}px Georgia, 'Times New Roman', serif`;
+  ctx.font = `${fontSize}px Lora, Georgia, serif`; // Georgia only while Lora loads
   const lines = wrap(ctx, page.text, W * 0.78);
 
   // Centre the block in the spread's calm band (fractions of the page height,
