@@ -367,9 +367,51 @@ console.log('desktop 1440x900');
     assert.match(await page.locator('#mouse .release-note').textContent(), /a flick at .* the page finishes/);
   });
 
+  await check('practical chapters (3, 4, 10, 11) have their full text before the prompts', async () => {
+    for (const id of ['art', 'setup', 'polish', 'online']) {
+      const info = await page.evaluate((i) => {
+        const read = document.querySelector(`#${i} .read`);
+        const h3s = [...read.querySelectorAll(':scope > h3')];
+        const firstCard = read.querySelector('.prompts');
+        const last = h3s[h3s.length - 1];
+        return {
+          h3: h3s.length,
+          order: !firstCard || (last.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING) > 0,
+        };
+      }, id);
+      assert.ok(info.h3 >= 2, `#${id} has ${info.h3} sub-headings`);
+      assert.ok(info.order, `#${id}: prompts come before the text`);
+    }
+  });
+
+  await check('step 3: the checkerboard demo switches between before and after', async () => {
+    await page.evaluate(() => document.getElementById('art').scrollIntoView({ behavior: 'instant' }));
+    const visible = (cls) => page.locator(`#art .${cls}`).evaluate((img) => getComputedStyle(img).opacity);
+    await page.locator('#art .trap-before').evaluate((img) => img.decode());
+    assert.equal(await page.locator('#art .trap-before').evaluate((img) => img.naturalWidth), 640);
+    assert.equal(await visible('trap-before'), '1');
+    await page.locator('#art button[data-show="after"]').click();
+    await page.waitForTimeout(500);
+    assert.equal(await visible('trap-after'), '1');
+    assert.equal(await visible('trap-before'), '0');
+    assert.match(await page.locator('#art .trap-caption').textContent(), /real transparency/);
+  });
+
+  await check('step 10 demo: switching the paper grain off changes the picture', async () => {
+    await page.evaluate(() => document.getElementById('polish').scrollIntoView({ behavior: 'instant' }));
+    await page.locator('#polish .polish-plate[data-book="ready"]').waitFor({ timeout: 8000 });
+    await page.waitForTimeout(800);
+    const stage = page.locator('#polish .demo-stage');
+    const before = await stage.screenshot({ timeout: 15000 });
+    await page.locator('#polish .demo-toggle', { hasText: 'paper grain' }).click();
+    assert.equal(await page.locator('#polish .demo-toggle', { hasText: 'paper grain' }).getAttribute('aria-pressed'), 'false');
+    await page.waitForTimeout(300);
+    assert.ok(!before.equals(await stage.screenshot({ timeout: 15000 })), 'the picture did not change');
+  });
+
   await check('3D books are only made near the screen (at most 3 at once)', async () => {
     const count = () => page.locator('canvas').count();
-    for (const id of ['layers', 'parallax', 'curl', 'flip', 'mouse']) {
+    for (const id of ['layers', 'parallax', 'curl', 'flip', 'mouse', 'polish']) {
       await page.evaluate((i) => document.getElementById(i).scrollIntoView({ behavior: 'instant' }), id);
       await page.waitForTimeout(400);
       assert.ok((await count()) <= 3, `${await count()} canvases near #${id}`);
@@ -483,6 +525,17 @@ console.log('phone (iPhone 13)');
   });
   await page.evaluate(() => window.scrollTo(0, 0));
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/phone.png` });
+  await check('practical demos fit the phone screen (nothing wider than the page)', async () => {
+    for (const id of ['art', 'setup', 'polish', 'online']) {
+      await page.evaluate((i) => document.querySelector(`#${i} .demo`).scrollIntoView({ behavior: 'instant' }), id);
+      const over = await page.evaluate(
+        (i) => [...document.querySelectorAll(`#${i} .demo *`)].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length,
+        id,
+      );
+      assert.equal(over, 0, `${over} things in #${id} stick out past the screen edge`);
+    }
+  });
+
   await check('no console errors (phone)', async () => assert.deepEqual(errors, []));
   await context.close();
 }

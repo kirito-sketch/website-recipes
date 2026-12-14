@@ -1667,3 +1667,195 @@ section[data-chapter] > .scrolly-body {
     font-size: 12px;
   }
 }
+
+/* ---------- Steps 3, 4, 10 and 11: the practical chapters ---------- */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+.read h3 {
+  font-size: 24px;
+  line-height: 1.25;
+  margin: 40px 0 12px;
+}
+.read ul,
+.read ol {
+  margin: 0 0 16px;
+  padding-left: 1.2em;
+}
+.read li {
+  margin-bottom: 10px;
+  padding-left: 4px;
+}
+.read li::marker {
+  color: var(--muted);
+}
+.read ol.steps li::marker {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+/* Step 3: the same layer before and after the clean-up. */
+.trap-plate {
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: stretch;
+  height: min(78vh, 680px);
+  margin: 0;
+}
+.trap-stage {
+  position: relative;
+  min-height: 0;
+}
+.trap-img {
+  position: absolute;
+  inset: 24px 24px 0;
+  width: calc(100% - 48px);
+  height: calc(100% - 24px);
+  object-fit: contain;
+  transition: opacity 0.35s ease;
+}
+.trap-plate[data-show='before'] .trap-after,
+.trap-plate[data-show='after'] .trap-before {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trap-img {
+    transition: none;
+  }
+}
+.trap-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 16px 20px 20px;
+  color: var(--plate-ink);
+}
+.trap-caption {
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+/* Step 4: what the terminal and the folder look like. */
+.term-plate {
+  display: block;
+  margin: 0;
+  min-height: 0;
+  padding: 28px 28px 24px;
+  color: var(--plate-ink);
+}
+.term {
+  width: 100%;
+  min-width: 0; /* long lines scroll inside their box instead of widening the card */
+}
+.term pre {
+  margin: 0 0 28px;
+  padding: 16px 18px;
+  border-radius: var(--radius-button);
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre;
+  overflow-x: auto;
+  color: rgba(233, 220, 203, 0.62);
+}
+.term pre code {
+  font-size: inherit;
+}
+.term-you {
+  color: #fff6ea;
+}
+.term-you::before {
+  content: '> ';
+  color: rgba(233, 220, 203, 0.45);
+}
+.term-note {
+  color: rgba(233, 220, 203, 0.48);
+}
+.term-title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  margin: 0 0 8px;
+  opacity: 0.75;
+}
+.term-caption {
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+/* Step 10: the finishing-touches book. */
+.polish-plate {
+  margin: 0;
+}
+
+/* Step 11: from your computer to a link. */
+.flow-plate {
+  display: block;
+  margin: 0;
+  min-height: 0;
+  padding: 32px 28px;
+  color: var(--plate-ink);
+}
+.flow {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: flow;
+}
+.flow li {
+  position: relative;
+  counter-increment: flow;
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px 14px 56px;
+  border-radius: var(--radius-button);
+  background: rgba(233, 220, 203, 0.07);
+}
+.flow li + li {
+  margin-top: 26px;
+}
+/* A short line between the boxes. */
+.flow li + li::after {
+  content: '';
+  position: absolute;
+  left: 30px;
+  top: -22px;
+  height: 18px;
+  border-left: 2px solid rgba(233, 220, 203, 0.35);
+}
+.flow li::before {
+  content: counter(flow);
+  position: absolute;
+  left: 16px;
+  top: 15px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: rgba(233, 220, 203, 0.16);
+}
+.flow strong {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 19px;
+}
+.flow span {
+  font-size: 15px;
+  opacity: 0.8;
+}
+@media (max-width: 900px) {
+  .trap-plate {
+    height: min(68svh, 560px);
+  }
+  .term-plate,
+  .flow-plate {
+    padding: 22px 18px;
+  }
+  .term pre {
+    font-size: 12px;
+    padding: 14px;
+  }
+}

@@ -140,3 +140,19 @@ Design: `docs/plans/2026-12-14-instructions-site-design.md`. Step plans live nex
 - Making up a pointer for the test caused an error: the browser refuses to "capture" a pointer that doesn't exist. Using the real mouse's press fixed that too.
 
 **Tests added:** each turning part shows only its own controls; picking an ease redraws the curve; "Turn the page" turns it and becomes "Turn it back"; dragging past halfway fills the meter and letting go reports "not a flick: the page finishes"; a short fast flick reports "a flick" and finishes; still at most 3 canvases near the two new chapters. 40 checks in all.
+
+## Step 7: The practical chapters, with their full text
+
+**Prompt that moved it forward:** "Merge and step 7". (Step 6 was merged to `main` as pull request 6.)
+
+**What was built.** The four chapters that aren't about the book's mechanics now have their full text, written from the phase 1 log (`experiments/book-flip/NOTES.md`), each next to something to look at:
+- **Making the pictures (step 3):** six pictures per spread and what each one is for, the character sheet first, "one long prompt, then type next" (and the 17-prompt try that didn't work), and the checkerboard trap. The demo shows a **real layer from this book**, exactly as the image AI delivered it and after the clean-up script, on a dark background: the "pale box" test from the log, made visible. One-line reason for using real files: a mock-up of the trap wouldn't convince anyone it happens.
+- **Setting up (step 4):** what to install and why, the three pieces (Vite, Three.js, GSAP) in one line each, why the "how we will work" message goes first, what you should see, and the three things that look like problems but aren't. The demo is a picture of the terminal (what you type, what Vite answers) and the project folder.
+- **Light and paper (step 10):** the three lights, the curled-shadow trap (named, so readers can say it to their AI), the paper touches, and the corner bug that hid most of each page. The demo is the real book with a page half lifted (so the curled shadow shows) and a switch for each touch: spot light, fill light, paper grain, spine shadow, text glow.
+- **Putting it online (step 11):** five steps from "check it builds" to "every merge updates the site", the four reasons it might not show up, and a five-box diagram from your computer to your link.
+- The two before/after pictures are made small for the web (640 pixels wide, about 95 kB each) and live in `site/src/assets`.
+
+**Fixes after looking at screenshots**
+- On a phone, the terminal box stuck out past the right edge of the screen: the plate centres its content, so the box grew to its longest line. It now keeps to the card's width and long lines scroll inside it.
+
+**Tests added:** each practical chapter has its sub-headings and the text comes before the prompts; the checkerboard demo switches between before and after; switching the paper grain off changes the book's picture; the light-and-paper book counts toward the "at most 3 canvases" check; on a phone, nothing in the four demos sticks out past the screen edge. 44 checks in all.
