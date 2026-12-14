@@ -211,3 +211,57 @@ the result in. The scroll's own code will build its picture addresses from
   one by one before the final version; ART-PROMPTS.md will hold the prompts.
 - The scene 6 stars still show the painted checkerboard.
 - The scene 4 ship's reflection has a jagged cut-out edge.
+
+---
+
+## Step c: The paint-in effect, on one picture, with sliders
+
+**Prompt that moved it forward:** "yes push it and do step c,d,e,f" (the
+designer asked for the last four steps in one go, so from here each step is
+committed on its own but reviewed together).
+
+**How it works (`src/paintMaterial.js`), in four ideas:**
+1. **A hidden timing map.** Every point of a picture gets a number from 0 to 1
+   that says *when* paint reaches it. Points near the starting spot get small
+   numbers, far points big ones, and we stir in noise (random blotches), so
+   the edge wanders like water finding its way through paper.
+2. **One slider moves the wet edge** across that map. Where the edge has
+   passed, the picture shows; where it hasn't, paper.
+3. **Wet paint is darker and richer** right behind the edge, and lightens as
+   it "dries". Real watercolour does this.
+4. **A pigment rim.** Paint pools at the edge of a wet wash and dries darker
+   there, so we darken a thin band just inside the edge.
+
+It runs as a shader (a small program on the graphics card that colours every
+pixel, every frame). We replaced the reference's two colour-grading files
+("LUTs", for wet and dry colour) with one line of maths each: wet paint is the
+colour raised to a power, which darkens it while keeping its hue. Simpler, and
+one less file to make.
+
+**The test page:** `paint-test.html` (at `/watercolor-scroll/demo/paint-test.html`
+on the website). One picture, with sliders for everything: reveal, a Play
+button, edge softness, raggedness, blotch size, fibre grain, where the paint
+starts, wet darkness, how long it stays wet, the rim. "Show the timing map"
+draws the hidden map in grey with the wet edge in red, so you can *see* why
+the paint arrives where it does. You can switch between nine pictures.
+
+**What we tried and changed:**
+- **First version looked like smoke, not paint.** A soft edge (0.09) blurred
+  the boundary into a foggy dissolve. Watercolour edges are fairly crisp, with
+  a darker rim. At 0.035, with a stronger rim, it reads as paint.
+- **Most of the slider did nothing.** Noise mostly sits between 0.25 and 0.75,
+  so the paint started late and finished at 60%. Stretching the noise to use
+  the full 0 to 1 spread the reveal over the whole slider.
+- **The backgrounds' faded edges** now use the same noise, so they're ragged
+  instead of a neat blur (this replaces step b's soft-edge picture).
+
+**Beginner notes:**
+- **Colour in a custom shader:** end it with `#include <colorspace_fragment>`,
+  or the colours come out too dark. Three.js's own materials do this for you;
+  a hand-written one has to ask.
+- **Distances need the picture's shape.** A wide picture measured as if it
+  were square makes the paint spread as a stretched oval. We measure in real
+  proportions (`setAspect`).
+- **`smoothstep` with its two edges swapped** is "undefined" in shader
+  language: it works on some graphics cards and not others. Write
+  `1.0 - smoothstep(a, b, x)` instead.
