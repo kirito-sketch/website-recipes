@@ -606,7 +606,137 @@ console.log('full-screen book (/book-flip/demo/)');
   await context.close();
 }
 
-// ---------- The series: home page and the in-progress recipe ----------
+// ---------- The watercolour recipe page ----------
+console.log('watercolour recipe 1440x900');
+{
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    permissions: ['clipboard-read', 'clipboard-write'],
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+  await page.goto(`${URL}watercolor-scroll/`);
+  await page.evaluate(() => document.fonts.ready);
+  const promptText = (id) => page.locator(`#prompt-${id} .prompt-body .prompt-text`).textContent();
+  const goTo = (id) => page.evaluate((i) => document.getElementById(i).scrollIntoView({ behavior: 'instant' }), id);
+
+  await check('11 steps and the glossary, listed in order in the contents', async () => {
+    const ids = await page.locator('section[data-chapter]').evaluateAll((s) => s.map((x) => x.id));
+    assert.deepEqual(ids, ['brief', 'anatomy', 'art', 'setup', 'depth', 'paint', 'poem', 'bleed', 'life', 'phones', 'online', 'glossary']);
+    assert.equal(await page.locator('.toc-side .tick').count(), 11);
+    assert.match(await page.locator('.toc-side .your-book').textContent(), /Ancient Mariner · 6 scenes/);
+  });
+
+  await check('every prompt renders, with the Ancient Mariner filled in', async () => {
+    assert.equal(await page.locator('.prompt').count(), 16);
+    assert.match(await promptText('2-1'), /The Rime of the Ancient Mariner/);
+    assert.match(await promptText('3-2'), /1-sky: "The Mariner"/);
+    const broken = await page.locator('.prompt-text').evaluateAll((p) => p.filter((x) => /undefined|\[object/.test(x.textContent)).length);
+    assert.equal(broken, 0);
+  });
+
+  await check('the brief rewrites the prompts, survives a reload, and downloads', async () => {
+    await page.fill('#brief-subject', 'a walk along the river');
+    await page.selectOption('#brief-count', '3');
+    await page.fill('#scene-2-title', 'The weir');
+    assert.match(await promptText('2-1'), /tells a walk along the river in 3 watercolour scenes/);
+    assert.match(await promptText('3-2'), /3-sky: "The weir"/);
+    await page.reload();
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.inputValue('#scene-2-title'), 'The weir');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('.download .button')]);
+    assert.equal(download.suggestedFilename(), 'watercolour-prompts-a-walk-along-the-river.md');
+    await page.click('.brief .link-button');
+    assert.match(await page.inputValue('#brief-subject'), /Ancient Mariner/);
+  });
+
+  await check('glossary links all point at real steps', async () => {
+    assert.ok((await page.locator('.glossary .term-row').count()) >= 20);
+    const broken = await page.evaluate(() =>
+      [...document.querySelectorAll('.glossary .term-step')].filter((a) => !document.querySelector(a.getAttribute('href'))).length,
+    );
+    assert.equal(broken, 0);
+  });
+
+  await check('step 2 demo: the four paintings load, and Pulled apart turns the stack', async () => {
+    await goTo('anatomy');
+    const stack = page.locator('[data-demo="stack"]');
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-demo="stack"] img')].every((i) => i.complete && i.naturalWidth > 0));
+    assert.equal(await stack.locator('.wc-layer').count(), 4);
+    await stack.locator('button[data-stage="apart"]').click();
+    assert.match(await stack.locator('.wc-world').evaluate((w) => w.style.transform), /rotateY/);
+    assert.equal(await stack.locator('button[data-stage="apart"]').getAttribute('aria-pressed'), 'true');
+  });
+
+  await check('step 5 demo: the mouse moves near paintings further than the sky', async () => {
+    await goTo('depth');
+    const stage = page.locator('.wc-parallax');
+    const box = await stage.boundingBox();
+    await stage.hover({ position: { x: box.width / 2, y: box.height / 2 } });
+    await page.waitForTimeout(1500);
+    const at = () => page.locator('.wc-parallax .wc-layer').evaluateAll((ls) => ls.map((l) => l.getBoundingClientRect().left));
+    const before = await at();
+    await stage.hover({ position: { x: 4, y: box.height / 2 } });
+    await page.waitForTimeout(2000);
+    const after = await at();
+    const moved = after.map((x, i) => Math.abs(x - before[i]));
+    assert.ok(moved[3] > moved[0] * 1.5, `pilings moved ${moved[3]}, sky ${moved[0]}`);
+  });
+
+  await check('step 6 demo: the painting paints itself in when you reach it', async () => {
+    await goTo('paint');
+    await page.waitForFunction(() => document.querySelector('[data-demo="paint"] output').textContent === '1.00', null, { timeout: 10000 });
+    await page.locator('[data-demo="paint"] .wc-map').click();
+    assert.equal(await page.locator('[data-demo="paint"] .wc-map').getAttribute('aria-pressed'), 'true');
+  });
+
+  await check('step 7 demo: lines fade in as they scroll up the box', async () => {
+    await goTo('poem');
+    const line = page.locator('.wc-lines-inner p:not(.wc-gap)').nth(4);
+    const before = Number(await line.evaluate((p) => getComputedStyle(p).opacity));
+    await page.locator('.wc-lines').evaluate((b) => b.scrollBy(0, 220));
+    await page.waitForTimeout(200);
+    const after = Number(await line.evaluate((p) => getComputedStyle(p).opacity));
+    assert.ok(after > before, `opacity ${before} then ${after}`);
+  });
+
+  await check('step 8 demo: the mix slider and Play work', async () => {
+    await goTo('bleed');
+    await page.locator('[data-demo="bleed"] input').fill('0.8');
+    assert.equal(await page.locator('[data-demo="bleed"] output').textContent(), '0.80');
+    await page.locator('[data-demo="bleed"] .wc-replay').click();
+    await page.waitForFunction(() => document.querySelector('[data-demo="bleed"] output').textContent === '1.00', null, { timeout: 6000 });
+  });
+
+  await check('the hero plays the real scroll in place', async () => {
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.locator('.wc-play').click();
+    assert.equal(await page.locator('.wc-hero-frame').getAttribute('src'), '/watercolor-scroll/demo/');
+    const frame = page.frameLocator('.wc-hero-frame');
+    await frame.locator('.loading.is-done').waitFor({ state: 'attached', timeout: 30000 });
+  });
+
+  await check('no console errors or missing files (watercolour recipe)', async () => assert.deepEqual(errors, []));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await check('on a phone nothing is wider than the page, and the top bar shows', async () => {
+    assert.equal(await page.locator('.topbar').isVisible(), true);
+    for (const id of ['anatomy', 'paint', 'poem', 'bleed', 'phones']) {
+      await goTo(id);
+      await page.waitForTimeout(150);
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  });
+  await context.close();
+}
+
+// ---------- The series: home page and the recipe list ----------
 console.log('home and recipe list');
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -642,16 +772,16 @@ console.log('home and recipe list');
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  await check('the in-progress recipe page opens, with the site header', async () => {
+  await check('the watercolour recipe page opens, with the site header', async () => {
     await page.locator('.recipe-link[href="/watercolor-scroll/"]').click();
     await page.waitForURL(/watercolor-scroll/);
     assert.match(await page.locator('h1').textContent(), /paints itself/);
     assert.equal(await page.locator('.sh-panel a[aria-current="page"]').getAttribute('href'), '/watercolor-scroll/');
-    assert.equal(await page.locator('.cover-pic img').evaluate((i) => i.complete && i.naturalWidth), 1600);
+    assert.equal(await page.locator('.wc-hero-img').evaluate((i) => i.complete && i.naturalWidth), 1600);
   });
 
   await check('the watercolour demo opens from it, loads every painting and scrolls to the last scene', async () => {
-    await page.locator('.cover-head a[href="/watercolor-scroll/demo/"]').click();
+    await page.locator('.hero-full[href="/watercolor-scroll/demo/"]').click();
     await page.waitForURL(/watercolor-scroll\/demo/);
     await page.waitForSelector('.loading.is-done', { timeout: 30000 });
     const shown = await page.evaluate(() => window.__sea.paintings.filter((p) => p.mesh.visible).length);

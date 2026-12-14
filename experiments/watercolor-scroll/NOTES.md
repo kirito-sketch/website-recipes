@@ -453,3 +453,7 @@ phones.
 - In the last scene the camera's drift showed the paper edge of the night sky on the right. Turning the camera back towards the middle as it drifts fixed it.
 
 **Checked:** screenshots at the top, mid-stanza, 44%, 50% and 56% of the way between two stanzas, the end, and with the mouse at the far left and far right; the same on a phone. No console errors. The site's automated check now also scrolls halfway between two verses and checks the bleed is part-way through.
+
+## Step h: the recipe page
+
+The instructions now live at `/watercolor-scroll/` on the site: 11 steps with prompts that rewrite themselves for your own story, and live demos. The step 6 and step 8 demos import this experiment's `paintMaterial.js` and `transition.js` directly, so the recipe shows the real shaders, not copies. The full log of building the page is in `site/NOTES.md`, "The watercolour recipe page".
