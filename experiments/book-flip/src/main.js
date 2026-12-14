@@ -1,7 +1,6 @@
-// Step c: one flat page with layer PARALLAX.
-// Drag "flip progress" (or use the left/right arrow keys) and each layer slides
-// inside the page by its own amount. Also: per-layer size/position fixes and a
-// soft glow behind the body text.
+// Step d: the page CURLS as it turns (bent in the vertex shader), and the layers
+// still slide inside it (parallax from step c).
+// Drag "flip progress" (or left/right arrow keys, or space to play).
 import * as THREE from 'three';
 import GUI from 'lil-gui';
 import { gsap } from 'gsap';
@@ -18,8 +17,8 @@ scene.background = new THREE.Color('#141018');
 
 // Camera above the "table", looking down at an angle.
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-camera.position.set(0, 5.6, 3.4);
-camera.lookAt(0, 0, 0.15);
+camera.position.set(0, 6.4, 5.2);
+camera.lookAt(0, 0.5, 0.1);
 
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(40, 40),
@@ -54,7 +53,9 @@ function loadPageTextures(page) {
 // The art is 2:3, so the page is 2 units wide and 3 tall.
 const PAGE_W = 2;
 const PAGE_H = 3;
-const geometry = new THREE.PlaneGeometry(PAGE_W, PAGE_H);
+// Many thin strips across (80) so the page can bend smoothly; a few rows down (24)
+// so the slightly diagonal curl ("corner lead") has joints too.
+const geometry = new THREE.PlaneGeometry(PAGE_W, PAGE_H, 80, 24);
 geometry.translate(PAGE_W / 2, 0, 0); // left edge sits on the spine (x = 0)
 
 const materials = PAGES.map((p) => makePageMaterial(loadPageTextures(p)));
@@ -64,7 +65,7 @@ page.position.y = 0.01; // a hair above the ground so they don't flicker
 scene.add(page);
 
 // ---- Live settings (start from pages.js, changed by the panel) ------------
-const settings = { page: 1, progress: 0, glow: 0.85 };
+const settings = { page: 1, progress: 0, glow: 0.85, curl: 1.2, lead: 0.15, fakeShade: true, wireframe: false };
 const move = { ...MOVE };
 const layouts = PAGES.map((p) => Object.fromEntries(ALL_LAYERS.map((n) => [n, layoutFor(p, n)])));
 const show = Object.fromEntries(ALL_LAYERS.map((n) => [n, true]));
@@ -76,6 +77,10 @@ function syncUniforms() {
   materials.forEach((m, pi) => {
     const u = m.userData.uniforms;
     u.uProgress.value = settings.progress;
+    u.uCurl.value = settings.curl;
+    u.uLead.value = settings.lead;
+    u.uFakeShade.value = settings.fakeShade ? 1 : 0;
+    m.wireframe = settings.wireframe;
     ALL_LAYERS.forEach((name, i) => {
       const l = layouts[pi][name];
       u.uXform.value[i].set(l.scale, l.x, l.y, move[name]);
@@ -92,12 +97,18 @@ function setPage(n) {
 }
 
 // ---- Test panel ----------------------------------------------------------
-const gui = new GUI({ title: 'Step c: parallax' });
+const gui = new GUI({ title: 'Step d: curl' });
 gui.add(settings, 'page', { '1: The Forest Path': 1, '2: The Great Leap': 2, '3: Coming Home': 3 })
   .name('page')
   .onChange(setPage);
 gui.add(settings, 'progress', 0, 1, 0.001).name('flip progress').listen();
 gui.add({ play: () => playPreview() }, 'play').name('▶ play 0 → 1 → 0');
+
+const curlFolder = gui.addFolder('curl');
+curlFolder.add(settings, 'curl', 0, 4, 0.01).name('curl amount');
+curlFolder.add(settings, 'lead', 0, 0.5, 0.01).name('corner lead');
+curlFolder.add(settings, 'fakeShade').name('temporary shading');
+curlFolder.add(settings, 'wireframe').name('show mesh');
 
 const moveFolder = gui.addFolder('parallax: move per layer');
 ALL_LAYERS.forEach((n) => moveFolder.add(move, n, -0.3, 0.3, 0.005));

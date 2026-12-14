@@ -252,3 +252,69 @@ text reads on all pages.
 
 **Open taste questions for the designer:** the page 1 lotuses are now mostly
 cropped at the bottom, and the move amounts may want to be stronger or subtler.
+
+---
+
+## Step d: The page curl (vertex shader, no Blender)
+
+**What moved it forward:** "yes push it and do step d". The original brief:
+"do the page curl in code with a vertex shader, driven by a single 'flip
+progress' value from 0 to 1."
+
+**The idea, in plain words:**
+- The page is a mesh of 80 thin vertical strips (and 24 rows), so it has
+  joints to bend at. A flat plane with no subdivisions can only rotate, not
+  bend.
+- Every point on the page gets an ANGLE: 0 = lying flat on the right, 180° =
+  lying flat on the left.
+- Near the spine the angle rises late; at the outer edge it rises early. So the
+  outer edge leads, like lifting a page by its edge:
+  - spine angle  = 180° x progress^(1+curl)
+  - edge angle   = 180° x (1 - (1-progress)^(1+curl))
+- In between, the angle changes evenly, which bends the page into a circular
+  arc. We "walk" along the arc to place each point, so the page never
+  stretches or shrinks. That's what keeps it looking like paper, not rubber.
+- `curl` = 0 turns it like a stiff card. 1.2 is our default.
+- `corner lead` (0.15): the near corner starts a little earlier than the far
+  one, so the fold runs slightly diagonally instead of perfectly straight.
+  Small values only; it bends each row slightly differently.
+
+**Technical choices (one line each):**
+- **The curl formula has an exact closed form** (sines and cosines of the arc),
+  so there's no loop or simulation, and the GPU does it per point, instantly.
+- **When the page is (almost) flat, use a straight line instead of the arc
+  formula,** because the arc formula divides by the curvature, which would be
+  zero (a divide-by-zero glitch).
+- **The angle always stays between 0° and 180°,** so the page can never dip
+  through the table.
+- **We also compute which way each point faces (the "normal")** in the same
+  function. It isn't needed yet, but the real lights in step f need it, or the
+  bent page will be lit as if it were flat (risk #2 from the plan).
+- **Where to inject:** in Three's basic material, `uv_vertex` runs first in the
+  vertex shader, so we calculate the curl there and then replace
+  `begin_vertex` (position) and `beginnormal_vertex` (normal) with our results.
+  Beginner trap: if you replace `begin_vertex` but the normal step runs before
+  it, the variables don't exist yet and the shader won't compile. Check the
+  order in `node_modules/three/src/renderers/shaders/ShaderLib/`.
+- **Back of the page = plain paper colour**, using `gl_FrontFacing` (the GPU
+  tells the shader which side is being drawn).
+- **Temporary fake shading:** with no lights yet, a bent page looks flat (one
+  colour), so the shader darkens parts that face away from an imaginary light.
+  It's switchable in the panel, and step f replaces it with real lights.
+
+**What worked:** first try, the page curls, the near corner leads, the art
+and the parallax layers bend with the surface, the back shows paper, and it
+lands flat on the left.
+
+**What didn't work:**
+- **Camera:** mid-flip, the standing page went off the top of the screen.
+  Moved the camera back and up (position 0, 6.4, 5.2, looking at 0, 0.5, 0.1).
+  The book is smaller on screen as a result; we'll reframe once there's a full
+  open book (steps e/f).
+- **Observation, not a bug:** because the edge leads, the front art turns away
+  from view quite early (around progress 0.35), so most of the parallax you
+  see happens in the first third of the flip. Worth tuning once real flips
+  exist (step e).
+
+**Panel additions:** curl amount, corner lead, temporary shading on/off, and
+"show mesh" (wireframe) to see the strips the page bends along.
