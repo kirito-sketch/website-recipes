@@ -152,6 +152,65 @@
               Generate each layer as its own image, keep the characters consistent, and check that the see-through
               parts are really see-through.
             </p>
+
+            <h3>Six pictures for each spread</h3>
+            <p>
+              The left-hand page of a spread is a stack of separate pictures: a <strong>background</strong> that fills
+              the page, a <strong>midground</strong> that frames the sides, the <strong>characters</strong> in the
+              middle, a <strong>foreground</strong> in the bottom corners, and the <strong>headline</strong> at the top.
+              The right-hand page needs its own calm background, because the story text sits on it.
+            </p>
+            <p>
+              Every layer is portrait, 1024 by 1536 pixels, and every layer except the backgrounds has a see-through
+              background. The prompts below count the pictures for your number of spreads.
+            </p>
+
+            <h3>Make a character sheet first</h3>
+            <p>
+              Image AIs forget what a character looks like from one picture to the next. So the first picture is a
+              <strong>character sheet</strong>: everyone in the story, standing side by side. You attach it to every
+              later prompt, and the faces and clothes stay the same through the book.
+            </p>
+
+            <h3>One long prompt, then type &ldquo;next&rdquo;</h3>
+            <p>
+              My first try was 17 separate prompts, one per picture. Too many to keep track of, and it didn't work. What
+              worked was one long prompt with every rule and the whole list of pictures in it. The image tool makes one
+              picture per reply, so after each one you type <code>next</code>, and the rules stay in the conversation.
+            </p>
+
+            <h3>The checkerboard trap</h3>
+            <p>
+              More than half of my see-through layers came back with a grey and white <strong>checkerboard painted
+              into the picture</strong>. In the chat it looks exactly like transparency. It isn't, and on the book it
+              shows as a pale box around the characters.
+            </p>
+            <p>
+              The test: put the picture on a dark background. If you see a faint grid or a pale box, it's fake. The demo
+              shows a real layer from this book, before and after the fix.
+            </p>
+            <p>
+              Asking the image AI again gave the same problem at random. Fixing it with a small script was quicker: it
+              removes the light grey patches that touch the edge, keeps small white details like flowers and pearls,
+              and saves everything as <strong>WebP</strong>, which keeps the transparency at about a fifth of the size
+              of PNG.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate trap-plate" data-show="before">
+              <div class="trap-stage">
+                <img class="trap-img trap-before" src="./src/assets/trap-before.webp" width="640" height="960" alt="The characters layer as the image AI delivered it: a pale box with a faint checkerboard around the figures" />
+                <img class="trap-img trap-after" src="./src/assets/trap-after.webp" width="640" height="960" alt="The same layer after the clean-up: only the figures, on the dark background" />
+              </div>
+              <figcaption class="trap-controls">
+                <span class="scrolly-steps" role="group" aria-label="Which version">
+                  <button type="button" data-show="before" aria-pressed="true">As the AI gave it</button>
+                  <button type="button" data-show="after" aria-pressed="false">After the clean-up</button>
+                </span>
+                <span class="trap-caption" aria-live="polite">On a dark background, the painted checkerboard shows as a pale box.</span>
+              </figcaption>
+            </figure>
           </div>
         </section>
 
@@ -160,6 +219,63 @@
             <p class="label">Step 4</p>
             <h2>Setting up the project</h2>
             <p class="summary">Three free tools, one folder, and a page in your browser that updates every time you save.</p>
+
+            <h3>What to install</h3>
+            <ul>
+              <li><strong>Node.js</strong>, version 20.19 or newer. It runs the tools that build the site. Install it once from nodejs.org.</li>
+              <li><strong>An AI that can write code into a folder</strong>, such as Claude Code. A chat window works too, but then you copy every file by hand.</li>
+              <li><strong>A browser</strong> to look at the result. Any recent one draws 3D.</li>
+            </ul>
+            <p>Later, to put it online, you'll also want a free GitHub account and a free Vercel account (step 11).</p>
+
+            <h3>The three pieces, and why</h3>
+            <ul>
+              <li><strong>Vite</strong> serves the site on your computer and reloads it every time you save, so you see each change straight away.</li>
+              <li><strong>Three.js</strong> draws the 3D book: the camera, the lights, the pages.</li>
+              <li><strong>GSAP</strong> animates numbers smoothly over time. Turning a page is just a number going from 0 to 1.</li>
+            </ul>
+            <p>Plain JavaScript, no framework: one less thing to learn, and nothing the book needs.</p>
+
+            <h3>Send the first message before any code</h3>
+            <p>
+              The first prompt below says how you want to work: small steps, a stop after each one, a reason for every
+              choice, and a log of what you tried. It decides how the whole build goes, so send it before anything else.
+            </p>
+
+            <h3>What you should see</h3>
+            <p>
+              After the setup prompt, your AI tells you to run <code>npm run dev</code> and open an address like
+              <code>localhost:5173</code>. You should see a dark page with a small cube on a table. Change a colour in
+              the code and save: the page updates by itself.
+            </p>
+
+            <h3>Small things that look like problems</h3>
+            <ul>
+              <li>&ldquo;Some chunks are larger than 500 kB&rdquo; when you build: that's just the size of Three.js. A warning, not an error.</li>
+              <li>A scrollbar or a thin white line under the 3D view: the canvas needs <code>display: block</code> and the page <code>overflow: hidden</code>.</li>
+              <li>A slow phone: cap the pixel ratio at 2. Some phones would otherwise draw three times the pixels for no visible gain.</li>
+            </ul>
+          </div>
+
+          <div class="demo">
+            <figure class="plate term-plate">
+              <div class="term">
+                <p class="term-title">Terminal</p>
+<pre><code><span class="term-you">npm install</span>
+<span class="term-you">npm run dev</span>
+
+  VITE ready in 312 ms
+  Local:   http://localhost:5173/</code></pre>
+                <p class="term-title">The folder</p>
+<pre><code>my-storybook/
+  index.html     <span class="term-note">the page: one canvas</span>
+  package.json   <span class="term-note">the tools and commands</span>
+  src/main.js    <span class="term-note">the 3D book</span>
+  public/art/    <span class="term-note">your pictures</span>
+  NOTES.md       <span class="term-note">what you tried</span></code></pre>
+              </div>
+              <figcaption class="term-caption">The lines in light text are the ones you type. Your AI usually runs them for you.</figcaption>
+            </figure>
           </div>
         </section>
 
@@ -425,6 +541,50 @@
               A warm light, shadows that curl with the page, a little paper grain and rounded corners. Small things that
               make it feel like an object.
             </p>
+
+            <h3>Three lights</h3>
+            <p>
+              Until now the pages ignore light. Switching them to a material that reacts to light (Three's
+              <strong>MeshStandardMaterial</strong>, rough like matte paper) is a one-line change, because the layers
+              and the curl were added to the material from the start.
+            </p>
+            <ul>
+              <li>A warm <strong>ambient</strong> light everywhere, so shadows are never black.</li>
+              <li>A warm <strong>spot light</strong> from above left: a pool of light on the table, and the shadows.</li>
+              <li>A cool, gentle <strong>fill light</strong> from the right, so the far side of a curling page isn't flat and dark.</li>
+            </ul>
+
+            <h3>Shadows that curl too</h3>
+            <p>
+              Three draws shadows in a separate pass that knows nothing about the curl, so a curling page casts the
+              shadow of a flat one. The page itself looks right, which makes this easy to miss. The fix has a name you
+              can give your AI: a <strong>customDepthMaterial</strong> with the same curl code.
+            </p>
+
+            <h3>Paper</h3>
+            <ul>
+              <li><strong>Grain:</strong> a little noise made in code, laid over the art. No image file needed.</li>
+              <li><strong>Spine shadow:</strong> a soft darkening on the part of each page nearest the fold.</li>
+              <li><strong>Rounded corners</strong> on the outside of the book only, and a block of page edges underneath for thickness.</li>
+              <li><strong>A real font</strong> for the story text. The text is drawn into a picture, so it has to be drawn again once the font has loaded.</li>
+            </ul>
+            <p>Switch each one off in the demo. None of them is big, but the book looks like a screen without them.</p>
+
+            <h3>The bug that hid most of the page</h3>
+            <p>
+              After adding rounded corners, the middle of every page went see-through. The corner code softens the
+              edge by an amount that is exactly zero in the flat middle of the page, and the graphics card returns
+              nonsense for that. The fix is to never let it reach zero. The prompt's fix-up has the exact wording.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate scrolly-plate polish-plate" data-demo="polish">
+              <div class="demo-stage"></div>
+              <figcaption class="demo-controls">
+                <div class="demo-tools"></div>
+              </figcaption>
+            </figure>
           </div>
         </section>
 
@@ -433,6 +593,35 @@
             <p class="label">Step 11</p>
             <h2>Putting it online</h2>
             <p class="summary">Save it to GitHub, connect Vercel, and get a link you can share. Free, and it updates itself.</p>
+
+            <h3>Five steps</h3>
+            <ol class="steps">
+              <li><strong>Check it builds.</strong> <code>npm run build</code> makes the finished site in a folder called <code>dist</code>. If that works on your computer, it will work online.</li>
+              <li><strong>Save it to GitHub.</strong> Your AI commits each working step. Pushing sends those commits to GitHub; ask it to check with you first.</li>
+              <li><strong>Import it into Vercel.</strong> In Vercel: Add New, Project, pick the repository, Deploy. Vercel builds the site and gives you a link.</li>
+              <li><strong>Merge into main.</strong> The main link shows the <code>main</code> branch. Work on other branches gets its own preview link, which is handy for checking first.</li>
+              <li><strong>That's it.</strong> Every later merge into <code>main</code> updates the site by itself.</li>
+            </ol>
+
+            <h3>If it doesn't show up</h3>
+            <ul>
+              <li><strong>An empty page or a 404:</strong> Vercel is building the wrong folder. If your site is in a subfolder, a small <code>vercel.json</code> at the top tells it where to look (the prompt asks for it).</li>
+              <li><strong>Your changes aren't there:</strong> they are on another branch. Merge it into <code>main</code>, or open that branch's preview link.</li>
+              <li><strong>The repository isn't in Vercel's list:</strong> a GitHub permission, not your code. In GitHub's settings, under Applications, give Vercel access to that repository.</li>
+              <li><strong>Don't save the <code>dist</code> folder to GitHub.</strong> Vercel builds it fresh every time.</li>
+            </ul>
+          </div>
+
+          <div class="demo">
+            <figure class="plate flow-plate">
+              <ol class="flow">
+                <li><strong>Your computer</strong><span>Your AI saves each step as a commit</span></li>
+                <li><strong>GitHub, your branch</strong><span>Push: you say yes first</span></li>
+                <li><strong>GitHub, main</strong><span>Merge when it's ready</span></li>
+                <li><strong>Vercel</strong><span>Builds it by itself</span></li>
+                <li><strong>Your link</strong><span>Share it</span></li>
+              </ol>
+            </figure>
           </div>
         </section>
 

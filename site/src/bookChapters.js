@@ -1,5 +1,5 @@
-// Steps 5 to 9: the layers, the parallax, the page curl, turning the pages and
-// turning them by hand, each shown on the real 3D book. Every chapter keeps its own small "model" (plain numbers),
+// Steps 5 to 10: the layers, the parallax, the page curl, turning the pages,
+// turning them by hand, and light and paper, each shown on the real 3D book. Every chapter keeps its own small "model" (plain numbers),
 // the scroll and the buttons change the model, and apply() copies it onto the
 // book. The book redraws from those numbers every frame.
 import { gsap } from 'gsap';
@@ -396,6 +396,43 @@ function mountMouse() {
   });
 }
 
+// ---------- Step 10: light and paper ----------
+// Not a scroll chapter: one book with a page half lifted (so the curled shadow
+// shows) and a switch for each finishing touch.
+function mountPolish() {
+  const plate = document.querySelector('#polish .polish-plate');
+  const on = { spot: true, fill: true, grain: true, spine: true, glow: true };
+  let full = null; // the book's own values, read from the first book made
+  const demo = bookDemo(plate, {
+    apply(book) {
+      full ||= {
+        spot: book.lights.spot.intensity,
+        fill: book.lights.fill.intensity,
+        paper: book.settings.paper,
+        gutter: book.settings.gutter,
+        glow: book.settings.glow,
+      };
+      book.lights.spot.intensity = on.spot ? full.spot : 0;
+      book.lights.fill.intensity = on.fill ? full.fill : 0;
+      book.settings.paper = on.grain ? full.paper : 0;
+      book.settings.gutter = on.spine ? full.gutter : 0;
+      book.settings.glow = on.glow ? full.glow : 0;
+      book.sheets[1].progress = 0.32;
+    },
+  });
+  const LABELS = { spot: 'spot light', fill: 'fill light', grain: 'paper grain', spine: 'spine shadow', glow: 'text glow' };
+  const group = el('div', { class: 'demo-toggles', role: 'group', 'aria-label': 'Finishing touches' });
+  for (const [key, label] of Object.entries(LABELS)) {
+    group.append(
+      toggle(label, true, (v) => {
+        on[key] = v;
+        demo.sync();
+      }).node,
+    );
+  }
+  plate.querySelector('.demo-tools').append(group);
+}
+
 // Phones: the controls fold away behind one button, so the book keeps its room.
 function foldTools(plate) {
   const tools = plate.querySelector('.demo-tools');
@@ -407,10 +444,12 @@ function foldTools(plate) {
     b.textContent = open ? 'Done' : 'Controls';
     plate.dataset.tools = open ? 'open' : 'closed';
   });
-  plate.querySelector('.scrolly-steps').after(b);
+  const steps = plate.querySelector('.scrolly-steps');
+  if (steps) steps.after(b);
+  else plate.querySelector('.demo-controls').prepend(b);
 }
 
 export function mountBookChapters() {
   document.querySelectorAll('.scrolly-plate .demo-stage').forEach((s) => foldTools(s.closest('.scrolly-plate')));
-  return { layers: mountLayers(), parallax: mountParallax(), curl: mountCurl(), flip: mountFlip(), mouse: mountMouse() };
+  return { layers: mountLayers(), parallax: mountParallax(), curl: mountCurl(), flip: mountFlip(), mouse: mountMouse(), polish: mountPolish() };
 }
