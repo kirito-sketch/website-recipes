@@ -156,3 +156,22 @@ Design: `docs/plans/2026-12-14-instructions-site-design.md`. Step plans live nex
 - On a phone, the terminal box stuck out past the right edge of the screen: the plate centres its content, so the box grew to its longest line. It now keeps to the card's width and long lines scroll inside it.
 
 **Tests added:** each practical chapter has its sub-headings and the text comes before the prompts; the checkerboard demo switches between before and after; switching the paper grain off changes the book's picture; the light-and-paper book counts toward the "at most 3 canvases" check; on a phone, nothing in the four demos sticks out past the screen edge. 44 checks in all.
+
+## Step 8: Desktop pass, accessibility and download size
+
+**Prompt that moved it forward:** "yes push it and do step 8", then "This can be desktop first no need for mobile". So this pass is desktop only; the phone layout stays as it was.
+
+**What I checked:** the whole page screenshotted top to bottom at 1280 x 800 (a common laptop) and the chapter demos at 1200, 1280, 1440 and 1920 wide; an automated accessibility scan (axe) on both pages; a keyboard walk with Tab; and how much the page downloads.
+
+**What was fixed**
+- **Squeezed demos on laptops.** The reading column was a fixed 620 pixels, which left the demo only 260 pixels at 1280 wide: the terminal lines were cut off and the before/after picture was thin. The text column now takes at most 56% of the width (620 pixels on big screens, as before), so the demo gets 356 pixels at 1280 and every terminal line fits. The terminal also tightens up a little between 1181 and 1320 pixels.
+- **Contrast.** The orange words filled in from your brief, and the Copy buttons, were 4.2:1 against their pink highlight; the minimum for normal text is 4.5:1. The accent is now `#a33c1a` (was `#b8451f`): 5.1:1 on the highlight, 5.7:1 on the paper. Same terracotta, a shade deeper.
+- **Screen readers:** every "Words that work" panel had the same name, so they couldn't be told apart: each now names its chapter. The live prompt preview scrolls, so it can now be reached with the keyboard. The full-screen book page now has a main region, a page title for screen readers, and a description on the book itself.
+- **Download size.** The first visit downloaded 9.0 MB. The "What it's made of" demo was loading its full-size pictures along with the page, though it sits further down. It now loads them when it comes within a screen of view: **5.9 MB** on first visit.
+- **Pictures downloaded twice.** The demo books are freed and made again as you scroll, and each new book downloaded its pictures again. `book.js` now turns on Three.js's own picture cache (`THREE.Cache.enabled`), so a new book reuses them. Scrolling the whole page now totals **9.1 MB instead of 12.3 MB**.
+
+**Checked and fine:** no horizontal scrolling at any desktop width; the keyboard order runs skip link, contents, hero book, brief, then the chapters, and everything shows focus (the brief's fields show it with a terracotta border instead of an outline); the accessibility scan finds nothing on either page after the fixes; no console errors.
+
+**Live site:** GitHub shows Vercel's deploy of `main` as successful. I couldn't open the live site from here: Vercel shows automated browsers a security checkpoint page. So the last look at the live link is yours.
+
+**Tests:** all 44 checks still pass.
