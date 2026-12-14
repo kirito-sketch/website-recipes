@@ -519,3 +519,25 @@ a time) would be its own experiment.
 - Real fonts (Georgia is a placeholder).
 - Tuning by the designer's eye (move amounts, curl, lights) via the test
   panel and the "copy layout + move values" button.
+
+## Deploy: Vercel
+
+**Prompt that moved it forward:** "deploy it on vercel, i have the project here but it is not coming up in vercel"
+
+**Why it was not showing up.** Two separate causes, both common:
+1. **Vercel looked in the wrong folder.** By default Vercel builds the *top* of the repo. Our repo's top folder has no `package.json` (the site lives in `experiments/book-flip`), so Vercel finds nothing to build and serves an empty or 404 page.
+2. **Vercel publishes the `main` branch.** Our work happens on a separate branch. Anything not merged into `main` only shows up as a "preview" deployment, not on the main link.
+
+**Fix in the repo.** A `vercel.json` at the top of the repo tells Vercel where the site is:
+- install: `npm ci --prefix experiments/book-flip`
+- build: `npm run build --prefix experiments/book-flip`
+- output folder: `experiments/book-flip/dist`
+
+Also added `"engines": {"node": ">=20.19"}` to `package.json`, because Vite 8 needs at least that Node version. (One-line reason: it stops a confusing build failure if Vercel ever picks an older Node.)
+
+**Tested:** copied only the files tracked by git into an empty folder (the same thing Vercel gets), ran exactly those install and build commands, served the result and opened it in a browser: the book rendered, with no errors and no missing images.
+
+**Beginner traps**
+- If you *also* set "Root Directory" to `experiments/book-flip` in the Vercel settings, that is fine too: Vercel then ignores the top-level `vercel.json` and detects Vite by itself. Pick one approach, do not mix half of each.
+- If the repo does not even appear in Vercel's "Import" list, that is a GitHub permission problem, not a code problem: Vercel's GitHub app has not been given access to that repo (GitHub settings, Applications, Vercel, Repository access).
+- `dist/` is in `.gitignore` on purpose. Vercel builds it fresh; never commit it.
