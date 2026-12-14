@@ -28,7 +28,7 @@ export const RECIPES = [
     number: '02',
     name: 'Watercolour scroll',
     title: 'A poem that paints itself as you scroll',
-    line: 'The Rime of the Ancient Mariner in six scenes. The camera drifts across the sea, and each scene paints itself in watercolour as its verse appears.',
+    line: 'The Rime of the Ancient Mariner in six scenes. The verses scroll past in one long column while the scenes behind them bleed into each other like wet watercolour.',
     inspiredBy: { name: 'David Whyte: The Experience', url: 'https://davidwhyte.com/experience/' },
     tools: 'Three.js, GSAP and Lenis',
     status: 'In progress',

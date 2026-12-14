@@ -28,7 +28,6 @@ html.lenis, html.lenis body { height: auto; }
   opacity: 0.8;
 }
 
-#journey { height: 1000vh; }
 
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -39,30 +38,42 @@ html.lenis, html.lenis body { height: auto; }
   --serif: 'EB Garamond', Georgia, 'Times New Roman', serif;
 }
 
-/* ---------- Title, poem and ending: real text over the painting ---------- */
+/* ---------- Title, poem and ending: real text over the painting ----------
+   They sit in the page like any text and scroll past the painting, which
+   stays still behind them. The space between stanzas is what you scroll
+   through while the next scene bleeds in. */
 .title, .stanza, .ending {
-  position: fixed;
+  position: relative;
   z-index: 1;
   font-family: var(--serif);
   color: var(--ink);
-  pointer-events: none;
 }
+.poem { padding-top: 30vh; }
 
-/* A soft wash of paper behind the words, so they stay readable over any painting. */
-.title::before, .stanza::before {
+/* A soft wash of paper behind the words, so they stay readable over any
+   painting. It comes and goes with the words (--wash, set in poem.js). */
+.title::before, .stanza::before, .ending::before {
   content: '';
   position: absolute;
   inset: -3em -3.4em;
   z-index: -1;
   background: radial-gradient(closest-side, rgb(241 235 223 / 0.86) 45%, rgb(241 235 223 / 0));
   filter: blur(8px);
+  opacity: var(--wash, 0);
+  pointer-events: none;
 }
 
 .title {
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
+  width: max-content;
+  max-width: 90vw;
+  margin: 0 auto;
 }
 .title h1 {
   margin: 0;
@@ -73,18 +84,18 @@ html.lenis, html.lenis body { height: auto; }
 }
 .title-by { margin: 0.6em 0 0; font-style: italic; font-size: clamp(18px, 1.6vw, 22px); }
 .title-hint { margin: 2.4em 0 0; font-size: 16px; opacity: 0.7; }
+/* The title's wash sits behind the words only, not the whole screen-high box. */
+.title::before { inset: calc(50% - 4.5em) -3em; }
 
 .stanza {
-  left: 7vw;
-  top: 15vh;
+  margin: 0 0 70vh 7vw;
   width: max-content; /* the box hugs the words, so the wash sits behind them */
   max-width: min(24em, 80vw);
   font-size: clamp(20px, 1.85vw, 28px);
   line-height: 1.45;
-  visibility: hidden;
 }
-.stanza::before { opacity: var(--wash, 0); }
-.stanza-right { left: auto; right: 6vw; }
+.stanza:last-child { margin-bottom: 0; }
+.stanza-right { margin-left: auto; margin-right: 6vw; }
 .stanza p { margin: 0; }
 .stanza .line { display: block; opacity: 0; will-change: opacity, filter, transform; }
 .stanza .stanza-num {
@@ -95,21 +106,21 @@ html.lenis, html.lenis body { height: auto; }
 }
 
 /* The night scene: pale words on a dark wash. */
-.stanza-night { color: #f1ebdf; }
-.stanza-night::before {
+.stanza-night, .ending { color: #f1ebdf; }
+.stanza-night::before, .ending::before {
   background: radial-gradient(closest-side, rgb(22 26 58 / 0.6) 45%, rgb(22 26 58 / 0));
 }
 
 .ending {
-  left: 7vw;
-  bottom: 8vh;
+  margin: 20vh 0 0 7vw;
+  padding-bottom: 22vh; /* so at the very end it sits fully faded in */
+  width: max-content;
+  max-width: 86vw;
   font-size: 17px;
   line-height: 1.5;
-  color: #f1ebdf;
-  visibility: hidden;
-  pointer-events: auto;
 }
-.ending p { margin: 0; }
+.ending::before { inset: -2em -3em calc(22vh - 2em); }
+.ending p { margin: 0; opacity: 0; }
 .ending a { color: inherit; }
 
 .loading {
@@ -128,21 +139,19 @@ html.lenis, html.lenis body { height: auto; }
    The paintings sit as a band in the middle (see resize() in main.js), so the
    poem moves below them, onto the paper, at a size made for a phone. */
 @media (max-aspect-ratio: 4/5) {
-  .stanza, .stanza-right {
-    left: 7vw;
-    right: 7vw;
-    top: auto;
-    bottom: 7vh;
+  .stanza, .stanza-right, .ending {
+    margin-left: 7vw;
+    margin-right: 7vw;
     width: auto;
     max-width: none;
-    font-size: clamp(18px, 4.6vw, 24px);
   }
-  /* On the paper, the night stanza goes back to dark ink. */
-  .stanza-night { color: var(--ink); }
-  .stanza-night::before {
+  .stanza { font-size: clamp(18px, 4.6vw, 24px); }
+  .ending { font-size: 15px; }
+  /* Here the night painting is only a band, so the words go back to dark ink. */
+  .stanza-night, .ending { color: var(--ink); }
+  .stanza-night::before, .ending::before {
     background: radial-gradient(closest-side, rgb(241 235 223 / 0.86) 45%, rgb(241 235 223 / 0));
   }
-  .ending { left: 7vw; right: 7vw; bottom: auto; top: 6vh; color: var(--ink); font-size: 15px; }
   .title h1 { font-size: clamp(30px, 9vw, 44px); }
 }
 

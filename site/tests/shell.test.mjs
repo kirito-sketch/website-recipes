@@ -661,9 +661,17 @@ console.log('home and recipe list');
     await page.evaluate(() => window.__sea.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true }));
     await page.waitForFunction(() => window.__sea.getProgress() > 0.99);
     assert.equal(await page.evaluate(() => window.__sea.currentScene()), 5);
-    // The last stanza is fully shown, and the first one has gone.
+    // The last stanza is fully shown, and the first one has scrolled away and faded.
     assert.equal(await page.locator('.stanza[data-scene="5"] .line').last().evaluate((el) => getComputedStyle(el).opacity), '1');
-    assert.equal(await page.locator('.stanza[data-scene="0"]').evaluate((el) => getComputedStyle(el).visibility), 'hidden');
+    assert.equal(await page.locator('.stanza[data-scene="0"] .line').first().evaluate((el) => getComputedStyle(el).opacity), '0');
+    // Halfway between two verses, the next scene is bleeding in over the last.
+    await page.evaluate(() => {
+      const s = [...document.querySelectorAll('.stanza')].map((el) => { const b = el.getBoundingClientRect(); return b.top + scrollY + b.height / 2; });
+      window.__sea.lenis.scrollTo((s[2] + s[3]) / 2 - innerHeight / 2, { immediate: true });
+    });
+    await page.waitForFunction(() => window.__sea.view.from === 2 && window.__sea.view.to === 3 && window.__sea.view.mix > 0.3 && window.__sea.view.mix < 0.7);
+    await page.evaluate(() => window.__sea.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true }));
+    await page.waitForFunction(() => window.__sea.getProgress() > 0.99);
     // ...and the last scene paints itself in once you get there.
     await page.waitForFunction(() => window.__sea.paintings.filter((p) => p.scene === 5).every((p) => p.reveal === 1), null, { timeout: 20000 });
   });
