@@ -198,3 +198,31 @@ The site is now the home of every recipe: `/` explains the purpose and lists the
 **Hiccup:** the footer's big name is about 8 times as wide as its font size, so the font size is worked out from the screen width to fill it edge to edge. On a phone it needed a slightly smaller share, or the last letter touched the edge.
 
 **Tests:** the switcher check became header checks (every recipe listed, this one marked, Escape closes it), plus the footer, the featured recipe and its big picture, the phone Menu opening and closing, and the cover page picture.
+
+## The watercolour recipe page
+
+**Prompt that moved it forward:** "Now work on writing the instructions on how to do this… don't ask me if I should go to step A, B, C, or D. Do all of the steps. Just finish everything and give me the final result."
+
+`/watercolor-scroll/` was a cover page; it is now the full recipe, built the same way as the storybook one: the same header, side contents with ticks, phone top bar, brief, prompt cards, download and glossary. The content comes from `experiments/watercolor-scroll/NOTES.md`, steps 0 to g, including the mistakes.
+
+**The chapters:** 1 Your idea, 2 What it's made of, 3 Making the paintings, 4 Setting up, 5 Depth and parallax, 6 The paint-in, 7 The words, 8 The bleed, 9 Paper and life, 10 Phones, 11 Putting it online, then Words to use.
+
+**Files:** all in `src/watercolour/`, apart from the page itself:
+- `brief.js`: the reader's story in scenes (2 to 8, each with a title, a moment and its elements). Starts as the Ancient Mariner; saved in this browser.
+- `prompts.js`: 16 prompts, each with "Why this works" and "If it goes wrong" follow-ups. The ones for the art list every scene's background and every element by file name (`1-sky`, `1-mariner`), built from the brief.
+- `glossary.js`: 28 terms and the "Words that work" panels.
+- `cards.js`, `main.js`: the same shell as the storybook page, adapted for scenes.
+- `demos.js`: the live demos.
+
+**The demos**
+- **Hero:** the cover picture, with "Play it here", which swaps in the real scroll in a frame, and a link to open it full screen.
+- **Step 2, the stack:** the first scene's four paintings, stood at their real distances with CSS 3D (no WebGL). "Pulled apart" turns the stack to the side so you can see the layers, each labelled with its distance.
+- **Step 5, parallax:** the same stack follows the mouse (or arrow keys). "All at one depth" keeps every painting where it appears but flat against the sky, so the same move looks like a photo sliding. The CSS perspective is set so a painting 10 away grows exactly as Three.js would draw it.
+- **Step 6, the paint-in:** the ice scene's sky and ship, painted in by the experiment's own shader (imported, not copied). It paints itself once when you reach it; a slider scrubs it and a button shows the hidden timing map.
+- **Step 7, the words:** a small scrolling box where lines fade and sharpen by where they are, with the same curve as the scroll.
+- **Step 8, the bleed:** the experiment's transition shader mixing the dusk harbour into the ice, with a slider and a Play button. The first try used the ice and the albatross skies: both grey, so you couldn't see the front. Warm into cold shows it.
+- **Step 10:** a phone screenshot of the last scene, taken from the built demo.
+
+**Hiccup:** the demo panels came out as empty strips. The dark `.plate` panel centres its contents with `place-items: center`, and new versions of Chrome now apply that to ordinary blocks too, so the demo shrank to zero width. The watercolour plates set `place-items: normal`.
+
+**Tests:** a new section checks the 11 steps and glossary in order, all 16 prompts filled in with no broken text, the brief rewriting prompts (subject, scene count, a scene title), surviving a reload and downloading, glossary links, each demo (stack turns, near paintings move more than the sky, the paint-in finishes, lines fade in, the bleed slider and Play), the hero frame loading the real scroll, no console errors, and nothing wider than a phone screen.

@@ -3,53 +3,627 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>A poem that paints itself as you scroll · Website recipes</title>
-    <meta name="description" content="Recipe 02, in progress: The Rime of the Ancient Mariner as a scroll that paints itself in watercolour." />
+    <title>How I made a poem that paints itself as you scroll · Website recipes</title>
+    <meta
+      name="description"
+      content="A step-by-step recipe for a scrolling watercolour story: words that scroll past, scenes that bleed into each other like wet paint, and mouse parallax, built with AI. With prompts that rewrite themselves for your story."
+    />
     <link rel="icon" href="/src/assets/favicon.svg" type="image/svg+xml" />
   </head>
-  <body class="home" data-recipe="watercolor-scroll">
+  <body>
+    <a class="skip" href="#brief">Skip to the steps</a>
     <header class="site-header"></header>
 
-    <main class="home-main cover">
-      <section class="cover-head">
-        <p class="label">Recipe 02 · In progress</p>
-        <h1>A poem that paints itself as you scroll</h1>
-        <div class="cover-side">
-          <p class="lede">
-            The Rime of the Ancient Mariner in six scenes. The verses scroll past in one long column, the scene behind
-            them bleeds into the next like wet watercolour, and moving the mouse shifts the picture in depth.
-          </p>
-          <p>
-            I'm building this one now, inspired by
-            <a href="https://davidwhyte.com/experience/" rel="noopener">David Whyte: The Experience</a>. The recipe,
-            with its steps, demos and prompts, comes once the build is done.
-          </p>
-          <p class="buttons">
-            <a class="button" href="/watercolor-scroll/demo/">Try the demo</a>
-            <a class="button button-quiet" href="/watercolor-scroll/demo/paint-test.html">Play with the paint</a>
-          </p>
-        </div>
-      </section>
+    <!-- Phones: a slim bar at the top replaces the side contents. -->
+    <header class="topbar">
+      <span class="topbar-current" aria-live="polite">The idea</span>
+      <button class="topbar-toggle" type="button" aria-expanded="false" aria-controls="drawer">Contents</button>
+    </header>
+    <div class="drawer" id="drawer" hidden>
+      <nav class="toc" aria-label="Steps (phone)"></nav>
+    </div>
 
-      <a class="cover-pic" href="/watercolor-scroll/demo/">
-        <img
-          src="/src/assets/cover-watercolor-scroll.webp"
-          alt="A watercolour harbour at dusk: an old mariner in a torn coat stands in the shallows, a chapel on an island behind him, and the first lines of the poem in the sky"
-          width="1600"
-          height="1000"
-        />
-      </a>
+    <div class="layout">
+      <aside class="toc-side">
+        <a class="toc-home" href="#top">Watercolour recipe</a>
+        <nav class="toc" aria-label="Steps"></nav>
+      </aside>
 
-      <div class="cover-facts"></div>
+      <main id="top">
+        <!-- ===================== Hero ===================== -->
+        <header class="hero">
+          <p class="label">Recipe 02 · A scroll that paints itself</p>
+          <h1>How I made a poem that paints itself as you scroll</h1>
+          <figure class="hero-plate plate wc-hero">
+            <img
+              class="wc-hero-img"
+              src="/src/assets/cover-watercolor-scroll.webp"
+              width="1600"
+              height="1000"
+              alt="The first scene of the scroll: an old mariner in a torn coat stands in the shallows at dusk, a chapel on an island behind him, and the first lines of the poem in the sky"
+            />
+            <button class="wc-play" type="button">Play it here</button>
+            <a class="hero-full" href="/watercolor-scroll/demo/">Open full screen</a>
+          </figure>
+          <div class="hero-text">
+            <p class="lede">
+              I saw <a href="https://davidwhyte.com/experience/" rel="noopener">David Whyte: The Experience</a>, where a
+              poem drifts past as watercolour scenes paint themselves behind it. I'm a designer, not a developer, so I
+              made my own, <em>The Rime of the Ancient Mariner</em> in six scenes, by working with AI one step at a time.
+            </p>
+            <p>
+              This page is everything I learned, in order. Each step explains the idea, lets you play with it, and gives
+              you the exact prompts to use, rewritten for your own story. No Blender, no 3D models: only flat paintings
+              and a little code.
+            </p>
+            <a class="button" href="#brief">Start with your idea</a>
+          </div>
+        </header>
 
-      <section class="cover-next">
-        <h2>While you wait</h2>
-        <p>The storybook recipe is finished: eleven steps, from your first idea to putting it online.</p>
-        <p><a class="button button-quiet" href="/book-flip/">Read the storybook recipe</a></p>
-      </section>
-    </main>
+        <!-- ===================== Step 1 ===================== -->
+        <section id="brief" data-chapter data-step data-title="Your idea">
+          <div class="read">
+            <p class="label">Step 1</p>
+            <h2>Start with your own story</h2>
+            <p class="summary">
+              A poem, a short story, a letter, a walk through a place: anything you can split into a few moments. Answer
+              a few questions and every prompt on this page rewrites itself for it. Your answers stay in this browser.
+            </p>
+            <p>
+              Think in <strong>scenes</strong>: one painted moment for each part of the text. Six worked well for me. Fewer
+              than four feels short; more than eight is a lot of painting. For each scene, note what happens and which
+              things should stand on their own in front of the background, so they can move: a ship, a bird, a person.
+            </p>
+          </div>
+        </section>
+
+        <!-- ===================== Step 2 ===================== -->
+        <section id="anatomy" data-chapter data-step data-title="What it's made of">
+          <div class="read">
+            <p class="label">Step 2</p>
+            <h2>What the scroll is made of</h2>
+            <p class="summary">
+              Words that scroll like a normal page, and behind them a stack of flat paintings standing at different
+              distances. That's all of it. The rest of the steps are about making each part feel painted.
+            </p>
+
+            <h3>The words are ordinary text</h3>
+            <p>
+              The poem is real text in the page, one long column that scrolls past. Screen readers can read it, you can
+              select it, and the code only fades each line in and out as it moves up the screen.
+            </p>
+
+            <h3>Each scene is a stack of flat paintings</h3>
+            <p>
+              Behind the words sits one scene at a time. A scene is not one picture but several: a
+              <strong>background</strong> furthest away, and a few <strong>elements</strong> standing closer, each a
+              painting with a see-through background. In the first scene: the sky and sea, the chapel on its island, the
+              Mariner, and the old pilings right at the front.
+            </p>
+            <p>
+              They're flat, like cardboard cut-outs in a toy theatre. Three.js stands them up in 3D space and looks at them
+              through a camera. Because they stand at different distances, the near ones slide more than the far ones
+              when the camera moves. Your eye reads that as depth. Pull the demo apart to see the stack.
+            </p>
+
+            <h3>Four effects on top</h3>
+            <ul>
+              <li><strong>Depth and parallax</strong>: the camera drifts as you scroll, and follows your mouse (step 5).</li>
+              <li><strong>The paint-in</strong>: each painting appears with a ragged, wet edge (step 6).</li>
+              <li><strong>The words</strong>: lines fade in and sharpen as they rise (step 7).</li>
+              <li><strong>The bleed</strong>: between two verses, the next scene seeps in over the last (step 8).</li>
+            </ul>
+          </div>
+
+          <div class="demo">
+            <figure class="plate wc-plate" data-demo="stack" data-stage="together">
+              <div class="wc-stack" aria-hidden="true"></div>
+              <figcaption class="demo-controls">
+                <span class="scrolly-steps" role="group" aria-label="Show the scene">
+                  <button type="button" data-stage="together" aria-pressed="true">Together</button>
+                  <button type="button" data-stage="apart" aria-pressed="false">Pulled apart</button>
+                </span>
+                <span class="scrolly-caption" aria-live="polite">The first scene, as you see it.</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== Step 3 ===================== -->
+        <section id="art" data-chapter data-step data-title="Making the pictures">
+          <div class="read">
+            <p class="label">Step 3</p>
+            <h2>Making the paintings</h2>
+            <p class="summary">
+              One background per scene, then each element on its own, all in the same watercolour style, with real
+              see-through backgrounds.
+            </p>
+
+            <h3>Backgrounds: the place, the sky, the light</h3>
+            <p>
+              A background is the whole scene without anything that should move on its own. Wide, 1536 by 1024 pixels,
+              filling the canvas. Leave the ship and the people out: they're separate pictures, so they can stand closer
+              and move.
+            </p>
+
+            <h3>Elements: each thing on its own</h3>
+            <p>
+              Unlike a storybook, nothing has to line up with the background on the same canvas. Each element only needs
+              to look right by itself, because you place and size it later in code. So a ship can be any shape, as long
+              as its background is really see-through.
+            </p>
+
+            <h3>One image per reply, never a sheet</h3>
+            <p>
+              My first set was made on <strong>contact sheets</strong>: many small pictures on one image, cut apart
+              afterwards. Quick, but the albatross came out 344 pixels wide and looked soft on a big screen. Ask for one
+              picture per reply, at full size, and type <code>next</code> after each one. The style rules you send first
+              stay in the conversation.
+            </p>
+
+            <h3>The checkerboard trap, again</h3>
+            <p>
+              Some "see-through" pictures come back with a grey and white checkerboard <em>painted into</em> them. My
+              stars did. A clean-up script fixes it, but it fooled me at first: I filtered out the grey pixels, and the
+              checkerboard survived. Its squares were near-white but only about 5% visible. Filtering by how
+              <strong>see-through</strong> each pixel is, not how bright, removed it. Lesson: ask the AI to show you the
+              actual numbers for a few pixels before it guesses.
+            </p>
+            <p>
+              The same script crops each element to its painted part (several came on a big canvas with the ship in one
+              corner) and saves everything as <strong>WebP</strong>: 31 MB of originals became 2.1 MB for the web.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate wc-plate wc-pieces">
+              <ul class="wc-piece-list">
+                <li class="wc-piece wide"><img src="/watercolor-scroll/demo/art/1-sky.webp" alt="" loading="lazy" /><span>1-sky · background, solid</span></li>
+                <li class="wc-piece"><img src="/watercolor-scroll/demo/art/1-church.webp" alt="" loading="lazy" /><span>1-church</span></li>
+                <li class="wc-piece"><img src="/watercolor-scroll/demo/art/1-mariner.webp" alt="" loading="lazy" /><span>1-mariner</span></li>
+                <li class="wc-piece"><img src="/watercolor-scroll/demo/art/1-pilings.webp" alt="" loading="lazy" /><span>1-pilings</span></li>
+              </ul>
+              <figcaption class="demo-controls"><span class="scrolly-caption">The four paintings of the first scene. On this dark panel, a fake see-through background would show as a pale box.</span></figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== Step 4 ===================== -->
+        <section id="setup" data-chapter data-step data-title="Setting up">
+          <div class="read">
+            <p class="label">Step 4</p>
+            <h2>Setting up the project</h2>
+            <p class="summary">Node.js, an AI that can write into a folder, and four small tools. Then one painting on screen.</p>
+
+            <h3>What to install</h3>
+            <ul>
+              <li><strong>Node.js</strong>, version 20.19 or newer, from nodejs.org. It runs the tools that build the site.</li>
+              <li><strong>An AI that can write code into a folder</strong>, such as Claude Code. A chat works too, but then you copy every file by hand.</li>
+              <li><strong>A browser</strong>. Any recent one draws 3D.</li>
+            </ul>
+
+            <h3>The four pieces, and why</h3>
+            <ul>
+              <li><strong>Vite</strong> serves the site on your computer and reloads it every time you save.</li>
+              <li><strong>Three.js</strong> stands the paintings up in 3D and draws them through a camera.</li>
+              <li><strong>Lenis</strong> smooths the scroll, so a mouse wheel glides instead of jumping.</li>
+              <li><strong>GSAP</strong> provides the clock everything runs on.</li>
+            </ul>
+
+            <h3>One clock for everything</h3>
+            <p>
+              The classic beginner bug in scroll sites is jitter: the page and the 3D picture update at slightly different
+              moments. The fix is three lines: Lenis runs on GSAP's clock, GSAP never skips ahead after a slow frame, and
+              the picture is drawn on that same clock. The setup prompt asks for it from the start.
+            </p>
+
+            <h3>Two more things on day one</h3>
+            <ul>
+              <li>Mark every picture as <strong>sRGB</strong>, or Three.js shows them washed out.</li>
+              <li>Build every picture's address from the site's <strong>base path</strong>, so it still works when the site moves into a folder online (step 11).</li>
+            </ul>
+          </div>
+
+          <div class="demo">
+            <figure class="plate term-plate">
+              <div class="term">
+                <p class="term-title">Terminal</p>
+<pre><code><span class="term-you">npm install three gsap lenis</span>
+<span class="term-you">npm run dev</span>
+
+  VITE ready in 298 ms
+  Local: http://localhost:5173/</code></pre>
+                <p class="term-title">The folder</p>
+<pre><code>my-scroll/
+  index.html        <span class="term-note">the page and the words</span>
+  src/main.js       <span class="term-note">camera, scroll, drawing</span>
+  src/scenes.js     <span class="term-note">where every painting stands</span>
+  public/art/       <span class="term-note">web versions</span>
+  art-source/       <span class="term-note">your originals</span>
+  NOTES.md          <span class="term-note">your log</span></code></pre>
+              </div>
+              <figcaption class="term-caption">The lines in light text are the ones you type. Your AI usually runs them for you.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== Step 5 ===================== -->
+        <section id="depth" data-chapter data-step data-title="Depth and parallax">
+          <div class="read">
+            <p class="label">Step 5</p>
+            <h2>Depth, and the mouse</h2>
+            <p class="summary">
+              Stand each painting at its own distance. Then let the mouse move the camera a little, and the near things
+              slide past the far ones.
+            </p>
+
+            <h3>One line per painting</h3>
+            <p>
+              Every painting's place lives in one file, <code>scenes.js</code>: how far across, how high, how far away
+              (<strong>z</strong>), and how wide. The sky stands furthest back, at 20 units from the camera. The Mariner
+              stands at 10, the pilings at 9. To move the Mariner, you change one number and save.
+            </p>
+
+            <h3>Why distance makes depth</h3>
+            <p>
+              When the camera moves sideways, a painting twice as close slides twice as far. That difference in speed is
+              <strong>parallax</strong>, and it's the whole 3D effect. Move your mouse over the demo, then press "All at
+              one depth": the same move, with every painting at the same distance, looks like a flat photo sliding.
+            </p>
+
+            <h3>Look back at the sky</h3>
+            <p>
+              If the camera only slides, the sky slides too, and soon you see where it ends. Instead the camera keeps
+              looking at nearly the same point on the sky. The sky barely moves, the near things move most. It also eases
+              towards the mouse over about a second, so it glides rather than jumps.
+            </p>
+
+            <h3>Draw them back to front</h3>
+            <p>
+              See-through paintings have to be drawn far to near, or you get grey halos and flicker where they overlap.
+              Three.js tries to sort them for you, but by their centre point, which goes wrong for big flat pictures. Set
+              the order yourself from each painting's distance.
+            </p>
+            <p>
+              On touch screens there's no mouse, so the camera only drifts with the scroll. People who ask their device
+              for reduced motion get no parallax at all.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate wc-plate" data-demo="parallax" data-stage="depth">
+              <div class="wc-stack wc-parallax" tabindex="0" aria-label="The first scene. Move the mouse over it, or drag on a touch screen, to move the camera."></div>
+              <figcaption class="demo-controls">
+                <span class="scrolly-steps" role="group" aria-label="Distances">
+                  <button type="button" data-stage="depth" aria-pressed="true">Real distances</button>
+                  <button type="button" data-stage="flat" aria-pressed="false">All at one depth</button>
+                </span>
+                <span class="scrolly-caption" aria-live="polite">Move your mouse over the scene (or drag).</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== Step 6 ===================== -->
+        <section id="paint" data-chapter data-step data-title="The paint-in">
+          <div class="read">
+            <p class="label">Step 6</p>
+            <h2>Paintings that paint themselves in</h2>
+            <p class="summary">
+              A small program on the graphics card makes each painting appear as if wet watercolour were spreading across
+              the paper: a ragged edge, darker wet paint, and a rim where the pigment pools.
+            </p>
+
+            <h3>A hidden timing map</h3>
+            <p>
+              Every point of a painting gets a number from 0 to 1 that says <em>when</em> the paint reaches it. Points near
+              the starting spot get small numbers, far ones big numbers, and some noise is stirred in, so the edge wanders
+              like water finding its way through paper. Press "Show the timing map" in the demo: black arrives first,
+              white last, and the red line is the wet edge, where the slider is now.
+            </p>
+
+            <h3>One slider moves the wet edge</h3>
+            <p>
+              A single number, the <strong>reveal</strong>, moves a wet edge across that map. Where it has passed, the
+              painting shows. Just behind it the paint is darker and richer, and lightens as it "dries". At the edge
+              itself, a thin darker band: the <strong>rim</strong>, where real watercolour pools and dries darker.
+            </p>
+
+            <h3>What I got wrong first</h3>
+            <ul>
+              <li>My first edge was soft, and it looked like <strong>smoke</strong>, not paint. Watercolour edges are fairly crisp. A much sharper edge and a stronger rim fixed it.</li>
+              <li>Most of the slider did nothing: the paint started late and was done at 60%. Noise mostly sits between 0.25 and 0.75, so it has to be stretched to use the full range.</li>
+              <li>The colours came out too dark: a hand-written shader has to ask Three.js for the screen's colour space at the end. One line.</li>
+            </ul>
+
+            <h3>A clock, not the scroll</h3>
+            <p>
+              I tied the paint to a clock, not to the scroll. Scrolling into a scene <em>starts</em> the paint, then it
+              spreads on its own: the sky first, then the elements from far to near, about half a second apart. Wet paint
+              doesn't stop when your hand does, and a scene frozen half-painted looks broken. And nothing starts until
+              every painting has loaded, or the first scene is finished before anyone sees it.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate wc-plate" data-demo="paint">
+              <div class="wc-canvas-box"><canvas class="wc-canvas" aria-label="A painting of the ship in the ice, painting itself in"></canvas></div>
+              <figcaption class="demo-controls">
+                <button type="button" class="demo-toggle wc-replay">Paint it again</button>
+                <button type="button" class="demo-toggle wc-map" aria-pressed="false">Show the timing map</button>
+                <label class="demo-slider">Reveal <input type="range" min="0" max="1" step="0.001" value="0" /><output>0.00</output></label>
+              </figcaption>
+              <p class="plate-note wc-fallback" hidden>This demo needs WebGL, which this browser has turned off.</p>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== Step 7 ===================== -->
+        <section id="poem" data-chapter data-step data-title="The words">
+          <div class="read">
+            <p class="label">Step 7</p>
+            <h2>The words, in one long scroll</h2>
+            <p class="summary">
+              The text scrolls past like any page. Each line fades in and comes into focus as it rises from the bottom of
+              the screen, and fades away again near the top.
+            </p>
+
+            <h3>Slides, then a scroll</h3>
+            <p>
+              My first version showed each verse in a fixed spot, then made it vanish before the next appeared. It read
+              like six separate slides, not one poem. Now the title, the six verses and the ending are one column, with
+              about two thirds of a screen of space between verses. That space is where the scene behind changes (step 8).
+            </p>
+
+            <h3>Scrubbed: you set the speed</h3>
+            <p>
+              Unlike the paint, the words follow the scroll exactly. Scroll half a line further and the line is half there.
+              Reading is something you control. Scroll the demo to see it.
+            </p>
+
+            <h3>Readable over any painting</h3>
+            <p>
+              Each verse sits on a soft wash of paper colour: a blurred oval, like a patch of paper left unpainted. Two
+              small fixes made it work: its strength follows the most visible line (or you see an empty oval first), and
+              the text box hugs the words (or the oval sits off to one side). The night verse uses pale words on a dark
+              wash, except on phones, where the painting is only a band and dark ink reads better.
+            </p>
+
+            <h3>Smooth, even with blur</h3>
+            <p>
+              Blurring text is costly. The code measures where each line sits once, then each frame only compares that
+              with the scroll, changes a line's style only when its value changes, and turns blur off completely once a
+              line is sharp. For reduced motion: a plain fade.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate wc-plate" data-demo="lines">
+              <div class="wc-lines" tabindex="0" aria-label="A short scrolling sample of the poem">
+                <div class="wc-lines-inner">
+                  <p class="wc-gap wc-gap-first"></p>
+                  <p class="wc-num">I</p>
+                  <p>It is an ancient Mariner,</p>
+                  <p>And he stoppeth one of three.</p>
+                  <p class="wc-gap"></p>
+                  <p class="wc-num">II</p>
+                  <p>The ice was here, the ice was there,</p>
+                  <p>The ice was all around:</p>
+                  <p>It cracked and growled, and roared and howled,</p>
+                  <p>Like noises in a swound!</p>
+                  <p class="wc-gap"></p>
+                  <p class="wc-num">III</p>
+                  <p>At length did cross an Albatross,</p>
+                  <p>Thorough the fog it came;</p>
+                  <p class="wc-gap"></p>
+                </div>
+              </div>
+              <figcaption class="demo-controls"><span class="scrolly-caption">Scroll inside the panel. Coleridge, 1798.</span></figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== Step 8 ===================== -->
+        <section id="bleed" data-chapter data-step data-title="The bleed">
+          <div class="read">
+            <p class="label">Step 8</p>
+            <h2>Scenes that bleed into each other</h2>
+            <p class="summary">
+              Halfway between two verses, the next scene seeps up through the last, like water soaking into paper. It
+              follows the scroll, so you can stop in the middle of it.
+            </p>
+
+            <h3>Which scene, when</h3>
+            <p>
+              Scene 1 belongs to verse 1, scene 2 to verse 2, and so on. The change happens halfway between the middles
+              of two verses, starting a little before that point and ending a little after. So the old verse is leaving
+              the top of the screen as the new scene arrives, and the new verse rises into it.
+            </p>
+
+            <h3>Why not just fade the layers?</h3>
+            <p>
+              The obvious way is to fade the old scene's paintings out and the new ones in. But the paintings are
+              see-through at their edges, so mid-fade you see the old ship through the gaps in the new sky. Instead, each
+              scene is first drawn as a finished picture into a hidden canvas (a <strong>render target</strong>), and one
+              more shader mixes the two finished pictures.
+            </p>
+
+            <h3>The shape of the bleed</h3>
+            <p>
+              The mix uses the same idea as the paint-in: every point gets a "when does the new scene arrive here" number,
+              mostly noise blotches, plus a little "lower first", so it rises from the bottom. At the moving edge there's
+              a faint darker rim, and the old picture is nudged slightly, as if the wet front were pushing it. Drag the
+              slider to see each stage.
+            </p>
+            <p>
+              The new scene's sky comes in with the bleed. Its ships, birds and water then paint themselves in on the
+              clock, as in step 6, so every scene still arrives as paint.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate wc-plate" data-demo="bleed">
+              <div class="wc-canvas-box"><canvas class="wc-canvas" aria-label="The first scene, at dusk, bleeding into the ice scene"></canvas></div>
+              <figcaption class="demo-controls">
+                <button type="button" class="demo-toggle wc-replay">Play the bleed</button>
+                <label class="demo-slider">Mix <input type="range" min="0" max="1" step="0.001" value="0.45" /><output>0.45</output></label>
+              </figcaption>
+              <p class="plate-note wc-fallback" hidden>This demo needs WebGL, which this browser has turned off.</p>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== Step 9 ===================== -->
+        <section id="life" data-chapter data-step data-title="Paper and life">
+          <div class="read">
+            <p class="label">Step 9</p>
+            <h2>Paper grain, and life when you stop</h2>
+            <p class="summary">A paper texture over everything, and slow, gentle motion so the scene is alive even when you stop scrolling.</p>
+
+            <h3>Paper grain</h3>
+            <p>
+              A small paper texture is made in the browser when the page opens (no file to download) and laid over the
+              whole page with <strong>multiply</strong>, which only darkens. The paintings look painted <em>on</em> the
+              paper rather than shown on a screen. The words sit above it, so they stay crisp. My first grain looked like
+              marble: cut it until it's felt more than seen.
+            </p>
+
+            <h3>Idle motion</h3>
+            <p>
+              Each painting can bob, rock, drift or shimmer. The ships rise and roll on the swell, the albatross glides,
+              the fog drifts, the water shimmers inside its picture. Each motion is a slow <strong>sine wave</strong> (a
+              smooth back-and-forth) with its own speed and starting point, so nothing moves in step. The camera
+              "breathes" a tiny amount, like a hand holding it.
+            </p>
+
+            <h3>Stillness on purpose</h3>
+            <p>
+              The ship in scene 4 doesn't move at all. Its verse is "Day after day, day after day, / We stuck, nor breath
+              nor motion", and after three scenes of gentle movement, total stillness is what you notice.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate term-plate">
+              <div class="term">
+                <p class="term-title">scenes.js, scene 2</p>
+<pre><code>{ art: '2-ship', x: 3.4, z: -15, w: 6.6,
+  idle: { bob: 0.05, rock: 0.012 } },
+<span class="term-note">rises and falls, rolls half a degree</span>
+
+{ art: '2-ice-floes', y: -2.6, z: -8, w: 12,
+  idle: { bob: 0.03, wave: 0.4 } },
+<span class="term-note">a gentle swell and a shimmer</span>
+
+{ art: '4-ship', z: -15, w: 4.2 },
+<span class="term-note">no idle: "nor breath nor motion"</span></code></pre>
+              </div>
+              <figcaption class="term-caption">Each painting's motion is one line of numbers, next to where it stands.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== Step 10 ===================== -->
+        <section id="phones" data-chapter data-step data-title="Phones">
+          <div class="read">
+            <p class="label">Step 10</p>
+            <h2>Phones, and reduced motion</h2>
+            <p class="summary">On a tall screen the scenes become a band across the middle, with paper above and below, and the phone does a little less work.</p>
+
+            <h3>Widen the view</h3>
+            <p>
+              A wide scene seen through a tall phone shows only a thin slice. So on tall screens the camera widens its
+              view until a fixed width of the sky fits across. The scene becomes a band in the middle, and the words scroll
+              through it on their paper wash.
+            </p>
+
+            <h3>Less work for the phone</h3>
+            <ul>
+              <li>Fewer pixels: at most 1.5 per screen dot, not 2.</li>
+              <li>No edge smoothing, and simpler noise in the paint.</li>
+              <li><code>100lvh</code> for the full-screen picture, so it doesn't jump when the address bar slides away.</li>
+            </ul>
+
+            <h3>The line that was there all along</h3>
+            <p>
+              The phone showed edges a laptop never does, including a faint straight line along the top of one sky, even
+              with its edges faded. Hiding paintings one at a time found which one; changing the fade width and seeing the
+              line stay put proved it wasn't in the painting. The ragged-edge noise was pushing the fade outward at the
+              very edge, so it never reached zero. Now the noise only pulls inward. That bug was in every faded edge, on
+              every screen.
+            </p>
+
+            <h3>Reduced motion</h3>
+            <p>
+              People who ask their device for less motion get no smooth-scroll effect, no drifting or parallax, and plain
+              fades for the words. The paint still spreads: it's how the paintings appear, not decoration.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate wc-plate wc-phone-plate">
+              <img class="wc-phone" src="/src/assets/wc-phone.webp" width="780" height="1328" alt="The scroll on a phone: the night scene as a band across the middle of the screen, the last verse over it in dark ink and the credits below, on paper" loading="lazy" />
+              <figcaption class="demo-controls"><span class="scrolly-caption">The last scene on a phone, 390 pixels wide.</span></figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== Step 11 ===================== -->
+        <section id="online" data-chapter data-step data-title="Putting it online">
+          <div class="read">
+            <p class="label">Step 11</p>
+            <h2>Putting it online</h2>
+            <p class="summary">Build it, put it on GitHub, and let Vercel publish it for free.</p>
+
+            <h3>The base path</h3>
+            <p>
+              On this site the scroll lives in a folder, <code>/watercolor-scroll/demo/</code>, not at the top. Pictures
+              loaded from <code>/art/...</code> would break there. Because every picture's address was built from the base
+              path from day one (step 4), one setting at build time fixes all of them.
+            </p>
+
+            <h3>The usual two problems</h3>
+            <ul>
+              <li>Vercel builds the wrong folder: say which folder in a small <code>vercel.json</code>, or in Vercel's settings.</li>
+              <li>Vercel publishes a different branch from the one you worked on: check which branch it uses.</li>
+            </ul>
+            <p>
+              Then open the live link on your phone and on a laptop. The first visit downloads every painting, about 2 MB,
+              so give the loading screen a moment.
+            </p>
+          </div>
+
+          <div class="demo">
+            <figure class="plate term-plate">
+              <div class="term">
+                <p class="term-title">Terminal</p>
+<pre><code><span class="term-you">npm run build -- --base /watercolor-scroll/demo/</span>
+
+  dist/index.html
+  dist/art/1-sky.webp
+  ...
+  built in 1.2s</code></pre>
+                <p class="term-title">Online</p>
+<pre><code>your-site.vercel.app/watercolor-scroll/demo/
+  <span class="term-note">every picture loads from the folder</span></code></pre>
+              </div>
+              <figcaption class="term-caption">The base path goes in once, at build time.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== Glossary ===================== -->
+        <section id="glossary" data-chapter data-title="Words to use">
+          <div class="read">
+            <p class="label">Reference</p>
+            <h2>Words to use</h2>
+            <p class="summary">The terms that get AI to build the right thing, each with a one-line meaning and a link to the step where it matters.</p>
+          </div>
+        </section>
+      </main>
+    </div>
 
     <footer class="site-footer"></footer>
-    <script type="module" src="/src/home.js"></script>
+    <script type="module" src="/src/watercolour/main.js"></script>
   </body>
 </html>
