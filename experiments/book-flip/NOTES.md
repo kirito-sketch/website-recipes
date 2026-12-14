@@ -130,3 +130,64 @@ npm run dev
 **Vercel (for later):** in project settings, set Root Directory to
 `experiments/book-flip`. Vercel detects Vite automatically (build: `npm run build`,
 output: `dist`).
+
+---
+
+## Step b: One flat page with all layers stacked in one material
+
+**What moved it forward:** "yes push it and continue to step b". (First push to
+GitHub happened here, after the designer okayed it. An automatic environment
+check had asked us to push earlier; we waited, because the brief says "Ask me
+before pushing".)
+
+**What we built:**
+- `src/pages.js`: the book's content as data (page id, headline, body text,
+  text colour, and a list of missing layers). Swapping art = replacing files in
+  `public/art/` with the same names.
+- `src/pageMaterial.js`: ONE material per page that reads all 6 layers (5
+  painted + 1 text) and stacks them in the fragment shader:
+  `colour = mix(colour, layer.rgb, layer.alpha)` for each layer, back to front.
+- `src/textLayer.js`: draws the body text onto a transparent 1024 x 1536
+  canvas, which becomes layer 6. It sits on the page surface like the art, so
+  later it will bend and slide too.
+- A lil-gui panel: pick page 1/2/3 (or press keys 1, 2, 3) and switch each layer
+  on and off to check the stacking.
+
+**Technical choices (one line each):**
+- **Built on Three's `MeshBasicMaterial` + `onBeforeCompile`, not a blank
+  `ShaderMaterial`:** in step f we swap in a lit material and keep this exact
+  layer code, getting Three's lights and shadows for free.
+- **Our code replaces Three's `#include <map_fragment>` step:** that's the
+  spot where Three normally reads a single image, so it's the natural place
+  to read our stack instead.
+- **`texture.colorSpace = SRGBColorSpace` on every layer:** without it the art
+  looks washed out and too light (a classic beginner trap).
+- **`anisotropy` set to the max:** keeps the page sharp when viewed at a slant,
+  instead of going blurry toward the top.
+- **Missing layers (the p2 headline) use a 1x1 transparent texture,** so the
+  shader code is the same for every page.
+- **Page size 2 x 3 units,** matching the 2:3 art so nothing stretches. The
+  page's left edge sits on the spine (x = 0), ready for flipping.
+
+**What worked:** all three pages stack correctly; transparency from the
+cleaned layers looks clean against the backgrounds.
+
+**What didn't work / found problems:**
+- **Camera too far:** the page was small on screen. Moved it closer
+  (position 0, 5.6, 3.4).
+- **Body text is hard to read.** The text band (bottom 18%) collides with the
+  foreground layer (lotus leaves, waves, diyas) and, on page 1, the
+  characters' feet. The prompt asked for the foreground to hug the corners,
+  but ChatGPT made it taller than asked, and the characters bigger than asked
+  (about 60% of the height, not 50%). Lesson for the instructions: AI art
+  rarely follows exact percentages, so plan for a way to adjust layout in code.
+- **Headline touches the characters' heads** on pages 1 and 3, for the same
+  reason (characters too big).
+- **Screenshot glitch (not a real bug):** headless screenshots showed a dark
+  box under the lil-gui panel. Nothing in the page is there; it vanishes when
+  the panel is hidden. It's the screenshot tool, not the site.
+
+**Beginner notes:**
+- A sampler (texture) can be passed into a GLSL function (`addLayer(colour,
+  layer, visible)`), which keeps the stacking code short.
+- Body text font is Georgia for now (a placeholder; it's on every computer).
