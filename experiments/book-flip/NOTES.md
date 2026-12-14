@@ -372,3 +372,77 @@ lands flat on the left.
 - **The left page is a big blank cream rectangle.** It's the back of the turned
   sheet (plain paper, as decided in step 0). It works, but it looks empty.
   Design question for step f.
+
+---
+
+## Step e, part 2: Rebuilt as two-page SPREADS (a change of direction)
+
+**What moved it forward:** the designer compared our screenshots to the
+reference: "on the left side of the book. its white, but in the reference its
+different". In the reference, each view is ONE continuous spread: illustration on
+the left, headline and text on the right, with the background flowing across
+the spine. Ours had each picture on the right page only, and the left side was
+just the blank back of the turned page. Then: "yes push it and rebuild as spreads".
+
+**Lesson for the instructions:** we decided "plain paper on the back of pages"
+in step 0 without looking closely at how the reference handles the left page.
+Study the reference's page STRUCTURE (what's on each side of each sheet) before
+building, not just its effects.
+
+**How real books work (and how we built it):** the left page you see is the
+BACK of the sheet you just turned. So each turning sheet carries the right half of
+one spread on its front and the left half of the NEXT spread on its back:
+
+| part | front (right-hand page) | back (left-hand page) |
+|---|---|---|
+| fixed left board | n/a | spread 1 left |
+| sheet 1 | spread 1 right | spread 2 left |
+| sheet 2 | spread 2 right | spread 3 left |
+| fixed right board | spread 3 right | n/a |
+
+3 spreads, 2 turns, same as before.
+
+**New art needed: a right-hand background per spread.** We gave the designer a
+ChatGPT prompt to create "the matching RIGHT-HAND page" for each background.
+- **Beginner trap:** ChatGPT replied "I don't see a new image attached". The prompt
+  said "the attached image", but we never told the designer to attach it. Fix:
+  attach that page's background in the same message, and ask to "match the
+  horizon height, sky colours, river waterline and riverbank exactly where the
+  two images meet".
+- **Page 1's right-hand background arrived.** We checked the join by putting the
+  two halves side by side: river, waterline, ground and sky match (waterline
+  about 2 px off). One hard cut remains: Ayodhya's buildings stop dead at the
+  spine. Accepted; the spine shadow and the trees cover it.
+- **Pages 2 and 3 aren't made yet.** `npm run clean-art` now writes a MIRRORED copy
+  of the left background as a placeholder. Mirroring always joins seamlessly at
+  the spine, but landmarks appear twice (two moons and two Lankas on spread 2).
+  Drop the real images into `art-source/` as `p2-1-background-right` and
+  `p3-1-background-right`, re-run the script, and they replace the placeholders.
+
+**What changed in the code:**
+- `pages.js` is now a list of SPREADS. Left page layers: background, midground,
+  characters, foreground. Right page layers: background-right, headline, text.
+- **Each sheet = two surfaces sharing one bent mesh:** a front one (only drawn
+  when seen from the front) and a back one (only drawn from behind). Both use
+  the same curl, so they bend together.
+- **Back pages are mirrored in the shader** (`u = 1 - u`): you see the back of
+  a sheet from behind, so without it the art reads backwards.
+- **Parallax now works on both sides:** a page's parallax is 0 when it's fully on
+  show, and moves away from 0 while it's being covered or uncovered. So the
+  outgoing spread slides out and the incoming spread settles in, on both the
+  left and right pages, always flowing the same way.
+- **Spine shadow (gutter):** a soft darkening in the 12% of each page nearest
+  the spine, like paper curving into a real book's fold. It also hides the
+  seam between the two halves of a spread.
+- **Body text is bigger** (50 px instead of 40) since it has a page to
+  itself, and the glow is gentler (0.6). Text position is now per spread
+  (`textBand`). On spread 1 the text first landed on the river, so it moved up
+  into the calm sky under the headline; spreads 2 and 3 keep it at the bottom.
+- The camera now frames the whole open book.
+
+**Tested:** posed both turns at 21 points each; two quick right-arrow presses
+open spread 3, and one left press goes back to spread 2. No errors.
+
+**Tooling note:** the dev server we started for screenshots has a time limit
+in this cloud environment and was stopped mid-session. The frames captured
+before it stopped were fine. Restarted it with a longer limit.

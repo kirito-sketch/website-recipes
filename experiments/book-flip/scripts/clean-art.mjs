@@ -130,3 +130,15 @@ async function processFile(file) {
 await mkdir(OUT, { recursive: true });
 const files = (await readdir(SRC)).filter((f) => /\.(png|webp|jpe?g)$/i.test(f)).sort();
 for (const f of files) await processFile(f);
+
+// Right-hand page backgrounds that haven't been made yet: use a MIRRORED copy
+// of the left background as a placeholder. Mirroring means the two halves
+// always meet seamlessly at the spine (but landmarks appear twice).
+const names = files.map((f) => path.parse(f).name);
+for (const left of names.filter((n) => /^p\d-1-background$/.test(n))) {
+  const right = `${left}-right`;
+  if (names.includes(right)) continue;
+  const src = files[names.indexOf(left)];
+  await sharp(path.join(SRC, src)).flop().webp({ quality: 90 }).toFile(path.join(OUT, `${right}.webp`));
+  console.log(`${right}: PLACEHOLDER (mirrored ${left})`);
+}

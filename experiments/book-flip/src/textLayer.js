@@ -20,7 +20,7 @@ export function makeTextTexture(page) {
     drawText(canvas.getContext('2d'), page, opts);
     tex.needsUpdate = true;
   };
-  tex.userData.redraw({ glow: 0.85 });
+  tex.userData.redraw({ glow: 0.6 });
   return tex;
 }
 
@@ -43,14 +43,17 @@ function wrap(ctx, text, maxWidth) {
 function drawText(ctx, page, { glow }) {
   ctx.clearRect(0, 0, W, H);
 
-  const fontSize = 40;
+  // The text now has the right-hand page to itself, so it can be bigger.
+  const fontSize = 50;
   const lineHeight = fontSize * 1.45;
   ctx.font = `${fontSize}px Georgia, 'Times New Roman', serif`;
-  const lines = wrap(ctx, page.text, W * 0.74);
+  const lines = wrap(ctx, page.text, W * 0.78);
 
-  // Centre the block in the calm bottom band of the background (78% to 96%).
-  const bandTop = H * 0.78;
-  const bandHeight = H * 0.18;
+  // Centre the block in the spread's calm band (fractions of the page height,
+  // from the top). Default: the bottom of the page.
+  const [from, to] = page.textBand || [0.72, 0.95];
+  const bandTop = H * from;
+  const bandHeight = H * (to - from);
   const blockHeight = lines.length * lineHeight;
   const top = bandTop + (bandHeight - blockHeight) / 2;
   const centreY = top + blockHeight / 2;
