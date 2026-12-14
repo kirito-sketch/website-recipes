@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How I made a storybook you can turn with your hand · Website recipes</title>
+    <meta
+      name="description"
+      content="A step-by-step recipe for building a 3D picture book with turning pages and layered parallax, using AI. With prompts that rewrite themselves for your idea."
+    />
+  </head>
+  <body>
+    <a class="skip" href="#brief">Skip to the steps</a>
+
+    <!-- Phones: a slim bar at the top replaces the side contents. -->
+    <header class="topbar">
+      <span class="topbar-current" aria-live="polite">The story</span>
+      <button class="topbar-toggle" type="button" aria-expanded="false" aria-controls="drawer">Contents</button>
+    </header>
+    <div class="drawer" id="drawer" hidden>
+      <nav class="toc" aria-label="Steps (phone)"></nav>
+    </div>
+
+    <div class="layout">
+      <aside class="toc-side">
+        <a class="toc-home" href="#top">Storybook recipe</a>
+        <nav class="toc" aria-label="Steps"></nav>
+      </aside>
+
+      <main id="top">
+        <!-- ===================== Hero ===================== -->
+        <header class="hero">
+          <p class="label">Recipe 01 · A storybook with turning pages</p>
+          <h1>How I made a storybook you can turn with your hand</h1>
+          <div class="hero-plate plate" aria-label="The finished book (arrives in step 3)">
+            <p class="plate-note">The finished Ramayana book will be here, ready to turn.</p>
+          </div>
+          <div class="hero-text">
+            <p class="lede">
+              I saw
+              <a href="https://howtotalktowhitekidsaboutracism.com/" rel="noopener">How to Talk to White Kids About Racism</a>
+              and couldn't stop turning its pages. I'm a designer, not a developer, so I made my own version, a short
+              Ramayana, by working with AI one step at a time.
+            </p>
+            <p>
+              This page is everything I learned, in order. Each step explains the idea, lets you play with it, and gives
+              you the exact prompts to use, rewritten for your own book. Keep it open while you build.
+            </p>
+            <a class="button" href="#brief">Start with your idea</a>
+          </div>
+        </header>
+
+        <!-- ===================== Steps ===================== -->
+        <section id="brief" data-chapter data-step data-title="Your idea">
+          <div class="read">
+            <p class="label">Step 1</p>
+            <h2>Start with your own idea</h2>
+            <p class="summary">
+              Answer seven short questions about your book. Every prompt on this page then rewrites itself for it, and
+              your answers stay saved in this browser.
+            </p>
+          </div>
+        </section>
+
+        <section id="anatomy" data-chapter data-step data-title="What it's made of">
+          <div class="read">
+            <p class="label">Step 2</p>
+            <h2>What the book is made of</h2>
+            <p class="summary">
+              Two-page spreads, sheets that turn, and a stack of separate pictures inside every page. Knowing these
+              three parts is what makes the rest of the prompts make sense.
+            </p>
+          </div>
+          <div class="demo"><div class="plate"><p class="plate-note">Demo: the book comes apart as you scroll.</p></div></div>
+        </section>
+
+        <section id="art" data-chapter data-step data-title="Making the pictures">
+          <div class="read">
+            <p class="label">Step 3</p>
+            <h2>Making the pictures</h2>
+            <p class="summary">
+              Generate each layer as its own image, keep the characters consistent, and check that the see-through
+              parts are really see-through.
+            </p>
+          </div>
+        </section>
+
+        <section id="setup" data-chapter data-step data-title="Setting up">
+          <div class="read">
+            <p class="label">Step 4</p>
+            <h2>Setting up the project</h2>
+            <p class="summary">Three free tools, one folder, and a page in your browser that updates every time you save.</p>
+          </div>
+        </section>
+
+        <section id="layers" data-chapter data-step data-title="The layers">
+          <div class="read">
+            <p class="label">Step 5</p>
+            <h2>Stacking the layers in one page</h2>
+            <p class="summary">
+              The pictures are drawn on top of each other inside a single page, so they bend and move together as one
+              piece of paper.
+            </p>
+          </div>
+          <div class="demo"><div class="plate"><p class="plate-note">Demo: switch each layer on and off.</p></div></div>
+        </section>
+
+        <section id="parallax" data-chapter data-step data-title="The parallax">
+          <div class="read">
+            <p class="label">Step 6</p>
+            <h2>Near things move more than far things</h2>
+            <p class="summary">
+              Each layer slides by a different amount while the page moves. The difference between them is what your
+              eye reads as depth.
+            </p>
+          </div>
+          <div class="demo"><div class="plate"><p class="plate-note">Demo: set how far each layer moves.</p></div></div>
+        </section>
+
+        <section id="curl" data-chapter data-step data-title="The page curl">
+          <div class="read">
+            <p class="label">Step 7</p>
+            <h2>Bending the paper</h2>
+            <p class="summary">
+              The page is a sheet of thin strips that bend into a curve as it turns. No 3D software, just a few lines
+              of maths that run on the graphics card.
+            </p>
+          </div>
+          <div class="demo"><div class="plate"><p class="plate-note">Demo: drag the curl and see the strips.</p></div></div>
+        </section>
+
+        <section id="flip" data-chapter data-step data-title="Turning pages">
+          <div class="read">
+            <p class="label">Step 8</p>
+            <h2>Turning the pages</h2>
+            <p class="summary">
+              Sheets stacked like a real book, one number per sheet that goes from 0 to 1, and an animation library
+              that moves it smoothly.
+            </p>
+          </div>
+          <div class="demo"><div class="plate"><p class="plate-note">Demo: compare different turn timings.</p></div></div>
+        </section>
+
+        <section id="mouse" data-chapter data-step data-title="Mouse and touch">
+          <div class="read">
+            <p class="label">Step 9</p>
+            <h2>Letting people turn it by hand</h2>
+            <p class="summary">
+              Drag a page and it follows you, flick it and it finishes the turn, and the layers lean a little toward
+              the mouse while the book is still.
+            </p>
+          </div>
+          <div class="demo"><div class="plate"><p class="plate-note">Demo: drag, flick and hover.</p></div></div>
+        </section>
+
+        <section id="polish" data-chapter data-step data-title="Light and paper">
+          <div class="read">
+            <p class="label">Step 10</p>
+            <h2>Light, shadow and paper</h2>
+            <p class="summary">
+              A warm light, shadows that curl with the page, a little paper grain and rounded corners. Small things that
+              make it feel like an object.
+            </p>
+          </div>
+        </section>
+
+        <section id="online" data-chapter data-step data-title="Putting it online">
+          <div class="read">
+            <p class="label">Step 11</p>
+            <h2>Putting it online</h2>
+            <p class="summary">Save it to GitHub, connect Vercel, and get a link you can share. Free, and it updates itself.</p>
+          </div>
+        </section>
+
+        <section id="glossary" data-chapter data-title="Words to use">
+          <div class="read">
+            <p class="label">Reference</p>
+            <h2>Words to use</h2>
+            <p class="summary">
+              The terms that get AI to build the right thing, each with a one-line meaning and the vague words to
+              avoid.
+            </p>
+          </div>
+        </section>
+
+        <footer class="foot">
+          <p>
+            Website recipes. Inspired by the reading experience of
+            <a href="https://howtotalktowhitekidsaboutracism.com/" rel="noopener">How to Talk to White Kids About Racism</a>.
+            No code, art or text from it is used here.
+          </p>
+        </footer>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
