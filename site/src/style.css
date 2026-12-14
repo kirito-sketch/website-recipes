@@ -1,0 +1,1347 @@
+/* ------------------------------------------------------------------
+   Website recipes: the instructions site.
+   Design rules (from docs/plans/2026-12-14-instructions-site-design.md):
+   - sans serif only: Bricolage Grotesque (headings), Figtree (reading and
+     interface), DM Mono (prompts and labels);
+   - one accent colour, used only for links, the copy button and words
+     filled in from the reader's brief;
+   - no pills, no wide letter spacing, no capitals labels, no styled words
+     inside headings.
+   ------------------------------------------------------------------ */
+
+:root {
+  --paper: #f7eee2;
+  --card: #fffaf3;
+  --ink: #2b211b;
+  --muted: #74655a; /* 5:1 on paper, passes WCAG AA for small text */
+  --rule: #e6d8c6;
+  --accent: #b8451f; /* terracotta, darkened a touch to pass AA as link text */
+  --tint: #f8dfd0;
+  --plate: #221a16; /* the dark warm panels demos sit on */
+  --plate-ink: #e9dccb;
+
+  --radius-card: 20px;
+  --radius-button: 12px;
+  --radius-small: 8px;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 2px 4px rgba(90, 50, 20, 0.06),
+    0 18px 40px -18px rgba(120, 60, 20, 0.28);
+
+  --font-head: 'Bricolage Grotesque Variable', 'Figtree Variable', system-ui, sans-serif;
+  --font-body: 'Figtree Variable', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, monospace;
+
+  --toc-w: 248px;
+  --read-w: 620px;
+  /* A very faint paper grain, so the cream doesn't look like flat plastic. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* leave room for the phone top bar when jumping to a chapter */
+  scroll-padding-top: 24px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  background-image: var(--grain);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 19px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ---------- Type ---------- */
+h1,
+h2,
+h3 {
+  font-family: var(--font-head);
+  font-optical-sizing: auto;
+  font-weight: 620;
+  color: var(--ink);
+  letter-spacing: -0.02em; /* tighter, never wider */
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(44px, 6.2vw, 80px);
+  line-height: 1.02;
+  margin: 0;
+  max-width: 14ch;
+}
+h2 {
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  margin: 0 0 16px;
+}
+p {
+  margin: 0 0 16px;
+  text-wrap: pretty;
+}
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+a:hover {
+  text-decoration-thickness: 2.5px;
+}
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Small labels ("Step 4", "Recipe 01"): typed, so DM Mono. Lowercase-friendly,
+   normal spacing, quiet colour. */
+.label {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+.summary {
+  font-size: 21px;
+  line-height: 1.55;
+  color: #43362d;
+}
+
+/* ---------- Buttons ---------- */
+.button,
+button {
+  font: 600 17px/1 var(--font-body);
+}
+.button {
+  display: inline-block;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+  border-radius: var(--radius-button);
+  padding: 16px 22px;
+  box-shadow: 0 10px 24px -12px rgba(60, 30, 10, 0.55);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px -12px rgba(60, 30, 10, 0.6);
+}
+
+/* ---------- Skip link ---------- */
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  background: var(--card);
+  padding: 10px 14px;
+  border-radius: var(--radius-small);
+  z-index: 50;
+}
+.skip:focus {
+  top: 16px;
+}
+
+/* ---------- Layout ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: var(--toc-w) minmax(0, 1fr);
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+main {
+  padding: 0 56px 80px 40px;
+  min-width: 0;
+}
+
+/* Each chapter: reading column + demo column. */
+section[data-chapter] {
+  display: grid;
+  grid-template-columns: minmax(0, var(--read-w)) minmax(0, 1fr);
+  gap: 56px;
+  padding: 96px 0;
+  border-top: 1px solid var(--rule);
+}
+section[data-chapter] > .read {
+  grid-column: 1;
+}
+section[data-chapter] > .demo {
+  grid-column: 2;
+}
+
+/* ---------- Hero ----------
+   Headline left, story right, then the open book on a wide stage
+   (an open book is wider than it is tall). */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'label label'
+    'title text'
+    'plate plate';
+  column-gap: 64px;
+  align-items: end;
+  padding: 72px 0 96px;
+}
+.hero .label {
+  grid-area: label;
+}
+.hero h1 {
+  grid-area: title;
+}
+.hero-text {
+  grid-area: text;
+  max-width: 560px;
+}
+.hero-text p:last-of-type {
+  margin-bottom: 0;
+}
+.hero-plate {
+  grid-area: plate;
+  margin-top: 56px;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+}
+/* The live book in the hero. */
+.hero-plate {
+  margin-left: 0;
+  margin-right: 0;
+  margin-bottom: 0;
+}
+.hero-book {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  /* Up and down still scroll the page on phones; sideways turns the page. */
+  touch-action: pan-y;
+}
+.hero-book:focus-visible {
+  outline: 3px solid var(--plate-ink);
+  outline-offset: -6px;
+}
+.hero-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--plate-ink);
+  pointer-events: none; /* only the buttons take clicks, so drags reach the book */
+}
+.hero-controls > * {
+  pointer-events: auto;
+}
+.hero-arrow {
+  width: 48px;
+  height: 48px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: opacity 0.3s, background-color 0.2s;
+}
+.hero-arrow svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hero-arrow:hover,
+.hero-arrow:focus-visible,
+.hero-full:hover,
+.hero-full:focus-visible {
+  background: rgba(233, 220, 203, 0.1);
+}
+.hero-arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+  background: transparent;
+}
+.hero-dots {
+  display: flex;
+}
+.hero-dots button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.hero-dots button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--plate-ink);
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+.hero-dots button[aria-current='true']::before {
+  opacity: 1;
+}
+.hero-full {
+  position: absolute;
+  right: 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius-button);
+  color: inherit;
+  font-size: 16px;
+  text-decoration: none;
+}
+.hero-arrow:focus-visible,
+.hero-dots button:focus-visible,
+.hero-full:focus-visible {
+  outline: 2px solid var(--plate-ink);
+  outline-offset: 1px;
+}
+
+.lede {
+  font-size: 22px;
+  line-height: 1.55;
+}
+.hero-text .button {
+  margin-top: 28px;
+}
+
+/* ---------- Demo plates (dark, like photos in a cookbook) ---------- */
+.plate {
+  position: relative;
+  background: radial-gradient(120% 90% at 30% 20%, #2f241e 0%, var(--plate) 60%, #1a1310 100%);
+  border-radius: var(--radius-card);
+  min-height: 420px;
+  box-shadow: 0 30px 60px -30px rgba(50, 25, 10, 0.55);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.plate-note {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--plate-ink);
+  opacity: 0.7;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+}
+.demo {
+  position: relative;
+}
+.demo .plate {
+  position: sticky;
+  top: 40px;
+}
+
+/* ---------- Table of contents ---------- */
+.toc-side {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 72px 20px 40px 32px;
+}
+.toc-home {
+  display: block;
+  font-family: var(--font-head);
+  font-weight: 650;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-decoration: none;
+  margin-bottom: 28px;
+}
+
+.toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.toc li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+.toc li.no-tick {
+  grid-template-columns: 1fr;
+}
+.toc a {
+  display: block;
+  padding: 7px 8px;
+  margin-left: -8px;
+  border-radius: var(--radius-small);
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s, background-color 0.15s;
+}
+.toc a:hover {
+  color: var(--ink);
+  background: rgba(43, 33, 27, 0.05);
+}
+.toc a[aria-current='true'] {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(90, 50, 20, 0.08);
+}
+.toc .num {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+  margin-right: 6px;
+}
+.toc .ref {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+/* Tick boxes: a real checkbox, drawn as a soft square. */
+.tick {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.5px solid #c7b5a2;
+  border-radius: 6px;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.tick::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid var(--card);
+  border-bottom: 2px solid var(--card);
+  transform: translateY(-1px) rotate(-45deg);
+  opacity: 0;
+}
+.tick:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.tick:checked::after {
+  opacity: 1;
+}
+
+.toc-progress {
+  margin-top: 28px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.toc-bar {
+  margin-top: 8px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.toc-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+/* ---------- Phone top bar + drawer ---------- */
+.topbar,
+.drawer {
+  display: none;
+}
+
+.foot {
+  border-top: 1px solid var(--rule);
+  padding-top: 32px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* Medium screens: demos go under the text. */
+@media (max-width: 1180px) {
+  section[data-chapter],
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+  }
+  .hero {
+    grid-template-areas: 'label' 'title' 'text' 'plate';
+  }
+  .hero h1 {
+    margin-bottom: 28px;
+  }
+  .hero-plate {
+    margin-top: 48px;
+  }
+  section[data-chapter] > .demo {
+    grid-column: 1;
+  }
+  .demo .plate {
+    position: relative;
+    top: 0;
+  }
+  .read,
+  .hero-text {
+    max-width: var(--read-w);
+  }
+}
+
+/* Phones: the side contents becomes a bar at the top. */
+@media (max-width: 900px) {
+  body {
+    font-size: 18px;
+  }
+  html {
+    scroll-padding-top: 72px;
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toc-side {
+    display: none;
+  }
+  main {
+    padding: 0 20px 64px;
+  }
+  .hero {
+    padding: 40px 0 64px;
+  }
+  /* Narrow plate: arrows to the left so the full-screen link fits beside them. */
+  .hero-controls {
+    justify-content: flex-start;
+    padding-left: 8px;
+  }
+  .hero-full {
+    right: 8px;
+    font-size: 15px;
+  }
+  .hero-plate {
+    aspect-ratio: 4 / 3.4; /* phones: the book needs more height than 16:9 */
+  }
+  .summary {
+    font-size: 19px;
+  }
+  .lede {
+    font-size: 20px;
+  }
+  section[data-chapter] {
+    padding: 64px 0;
+    gap: 32px;
+  }
+  .plate {
+    min-height: 280px;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px 10px 20px;
+    background: rgba(247, 238, 226, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .topbar-current {
+    font-weight: 600;
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-toggle {
+    flex: none;
+    border: 0;
+    border-radius: 10px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 11px 14px;
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  .drawer:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 61px 12px auto 12px;
+    z-index: 30;
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: 0 30px 60px -20px rgba(60, 30, 10, 0.45);
+    padding: 20px 20px 24px;
+  }
+  .drawer .toc a {
+    font-size: 17px;
+    padding: 9px 8px;
+  }
+}
+
+/* =====================================================================
+   Step 2: the brief, prompt cards, "words that work", glossary
+   ===================================================================== */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- "Your book" in the contents ---------- */
+.your-book {
+  display: block;
+  margin: -12px 0 24px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(90, 50, 20, 0.08);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.your-book:hover {
+  box-shadow: 0 4px 14px -6px rgba(90, 50, 20, 0.3);
+}
+.your-book-label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.drawer .your-book {
+  margin: 0 0 16px;
+  background: var(--paper);
+}
+
+/* ---------- The brief form (questions written as sentences) ---------- */
+.brief {
+  margin-top: 36px;
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  padding: 32px 32px 24px;
+}
+.q {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 18px;
+  font-size: 20px;
+}
+.q label {
+  font-weight: 600;
+}
+.answer {
+  flex: 1 1 220px;
+  min-width: 0;
+  font: 400 19px/1.45 var(--font-body);
+  color: var(--accent);
+  background: var(--paper);
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  padding: 8px 12px;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+textarea.answer,
+.answer.wide {
+  flex-basis: 100%;
+  resize: vertical;
+}
+.answer:hover {
+  border-color: var(--rule);
+}
+.answer:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: #fff;
+}
+.answer.count {
+  flex: 0 0 auto;
+  width: auto;
+  padding-right: 8px;
+}
+.after {
+  color: var(--muted);
+}
+.spreads {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 22px;
+}
+.spread-row {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--paper);
+}
+.spread-num {
+  font: 500 15px/32px var(--font-mono);
+  color: var(--muted);
+  text-align: center;
+  background: var(--card);
+  border-radius: 8px;
+}
+.spread-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+.spread-fields .answer {
+  background: var(--card);
+  font-size: 17px;
+}
+.spread-fields .answer + .mini {
+  margin-top: 8px;
+}
+.mini {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.brief-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: baseline;
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+  font-size: 15px;
+}
+.brief-status {
+  margin: 0;
+  color: var(--muted);
+}
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: 600 15px var(--font-body);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 28px;
+}
+.download .button {
+  border: 0;
+  cursor: pointer;
+}
+.download-note {
+  margin: 0;
+  flex: 1 1 240px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* ---------- "Words that work" ---------- */
+.say {
+  margin: 32px 0 0;
+  padding: 18px 20px 6px;
+  border-radius: 16px;
+  background: rgba(255, 250, 243, 0.6);
+  border: 1px solid var(--rule);
+}
+.say-title {
+  font-weight: 650;
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+.say dl {
+  margin: 0;
+}
+.say-row {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.say dt {
+  font: 500 14px/1.6 var(--font-mono);
+  color: var(--muted);
+}
+.say dd {
+  margin: 0;
+}
+.say-yes {
+  color: var(--ink);
+  font-weight: 500;
+}
+.say-no {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: rgba(116, 101, 90, 0.5);
+}
+.say-row.not {
+  margin-bottom: 16px;
+}
+
+/* ---------- Prompt cards ---------- */
+.prompts {
+  display: grid;
+  gap: 28px;
+  margin-top: 36px;
+}
+.prompt {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  padding: 18px 22px 16px;
+}
+.prompt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.prompt h3 {
+  font-size: 23px;
+  line-height: 1.2;
+  margin: 6px 0 12px;
+  letter-spacing: -0.01em;
+}
+.copy {
+  flex: none;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--accent);
+  padding: 9px 14px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.copy:hover {
+  background: #f4cfbb;
+}
+.copy.done {
+  background: var(--ink);
+  color: var(--paper);
+}
+.prompt-body {
+  position: relative;
+}
+.prompt-text {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--paper);
+  font: 400 15px/1.65 var(--font-mono);
+  color: #3a2e26;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.prompt-text.small {
+  font-size: 14px;
+  padding: 12px 14px;
+}
+.fill {
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 1px 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* Long prompts start folded. */
+.prompt-body.foldable:not(.open) .prompt-text {
+  max-height: 23em;
+  overflow: hidden;
+}
+.prompt-body.foldable:not(.open)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 90px;
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(rgba(247, 238, 226, 0), var(--paper) 85%);
+  pointer-events: none;
+}
+.more {
+  margin-top: 10px;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font-size: 15px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.more[hidden] {
+  display: none;
+}
+.prompt details {
+  margin-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.prompt summary {
+  cursor: pointer;
+  padding: 12px 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.prompt summary::-webkit-details-marker {
+  display: none;
+}
+.prompt summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 1.8px solid var(--muted);
+  border-bottom: 1.8px solid var(--muted);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform 0.2s;
+}
+.prompt details[open] summary::after {
+  transform: rotate(225deg) translateY(-1px);
+}
+.prompt details p {
+  font-size: 17px;
+  line-height: 1.55;
+  color: #43362d;
+  margin-bottom: 12px;
+}
+.fix {
+  margin-bottom: 16px;
+}
+.fix-problem {
+  font-size: 16px !important;
+  font-weight: 600;
+  color: var(--ink) !important;
+  margin-bottom: 6px !important;
+}
+.fix-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: start;
+}
+
+/* ---------- Glossary ---------- */
+.glossary {
+  margin: 32px 0 0;
+  display: grid;
+  gap: 0;
+}
+.term-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: 8px 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.glossary dt {
+  font-weight: 650;
+  font-size: 18px;
+}
+.glossary dd {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: #43362d;
+}
+.term-step {
+  font-size: 15px;
+  white-space: nowrap;
+}
+/* The glossary has no demo column, so let it use the full width. */
+#glossary {
+  grid-template-columns: minmax(0, 860px);
+}
+
+@media (max-width: 900px) {
+  .brief {
+    padding: 22px 18px 18px;
+  }
+  .q {
+    font-size: 18px;
+  }
+  .prompt {
+    padding: 16px 16px 12px;
+  }
+  .prompt-text {
+    font-size: 14px;
+    padding: 14px;
+  }
+  .fix-row {
+    grid-template-columns: 1fr;
+  }
+  .term-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+/* ---------- Live preview beside the brief ---------- */
+.preview {
+  position: sticky;
+  top: 40px;
+  margin-top: 188px; /* lines up with the top of the form */
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  padding: 18px 22px 14px;
+}
+.preview-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.preview .prompt-text {
+  max-height: 60vh;
+  overflow: auto;
+}
+.preview-note {
+  font-size: 15px;
+  color: var(--muted);
+  margin: 12px 0 0;
+}
+@media (max-width: 1180px) {
+  #brief > .demo {
+    display: none; /* on narrower screens the cards below show the same thing */
+  }
+}
+
+/* ==================================================================
+   Scroll chapters: the text scrolls in the left column while the demo
+   stays pinned on the right and follows along.
+   ================================================================== */
+section[data-chapter] > .scrolly-body {
+  grid-column: 1 / -1;
+  display: grid;
+  /* A narrower text column than usual, so the demo has room to be big. */
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: 56px;
+}
+.beats {
+  grid-column: 1;
+}
+.beat {
+  min-height: 72vh;
+  padding: 12vh 0;
+}
+.beat:first-child {
+  padding-top: 40px;
+}
+.beat h3 {
+  margin-top: 0;
+}
+.scrolly-demo {
+  grid-column: 2;
+}
+.scrolly-pin {
+  position: sticky;
+  top: calc(50vh - min(37vh, 310px));
+}
+
+/* ---------- Step 2 demo: the book coming apart ---------- */
+.anat-plate {
+  margin: 0; /* figures come with 40px side margins by default */
+  height: min(74vh, 620px);
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: stretch;
+}
+.anat-scene {
+  position: relative;
+  container-type: size;
+  perspective: 1600px;
+  display: grid;
+  place-items: center;
+}
+.anat-book {
+  --turn: 0;
+  --tilt: 0;
+  --explode: 0;
+  --pw: min(38cqw, 46cqh); /* one page's width; a page is 2:3 */
+  position: relative;
+  width: calc(2 * var(--pw));
+  height: calc(1.5 * var(--pw));
+  transform-style: preserve-3d;
+  /* Lying on a table, seen from a little above; tips further back to show the layers. */
+  transform: translateY(calc(var(--tilt) * 8%)) rotateX(calc(16deg + var(--tilt) * 38deg))
+    rotateZ(calc(var(--tilt) * -16deg)) scale(calc(1 - var(--tilt) * 0.14));
+}
+.anat-page {
+  position: absolute;
+  top: 0;
+  width: var(--pw);
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.anat-left {
+  left: 0;
+  --corner: 10px 0 0 10px;
+}
+.anat-under {
+  left: var(--pw);
+  --corner: 0 10px 10px 0;
+  opacity: calc(1 - var(--explode)); /* fades out so the layers above read clearly */
+}
+.anat-sheet {
+  position: absolute;
+  left: var(--pw);
+  top: 0;
+  width: var(--pw);
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: left center; /* the spine */
+  transform: translateZ(1px) rotateY(calc(var(--turn) * -180deg));
+}
+.anat-face {
+  left: 0;
+}
+.anat-face.front {
+  --corner: 0 10px 10px 0;
+}
+.anat-face.back {
+  --corner: 10px 0 0 10px;
+  transform: rotateY(180deg);
+}
+/* One layer. Higher layers rise as the book comes apart. */
+.anat-layer {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--i) * (var(--explode) * var(--pw) * 0.22 + 0.2px)));
+}
+.anat-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--corner);
+  backface-visibility: hidden;
+  /* Once apart, every layer shows its edge, like a sheet of glass. */
+  outline: 1px solid rgba(233, 220, 203, calc(var(--explode) * 0.45));
+  background: rgba(233, 220, 203, calc(var(--explode) * 0.05));
+}
+.anat-layer[style*='--i: 0'] > .anat-clip {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+.anat-clip img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.anat-text {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  margin: 0;
+  font-family: 'Lora', Georgia, serif;
+  font-size: calc(var(--pw) * 0.052);
+  line-height: 1.45;
+  text-align: center;
+  text-shadow: 0 0 calc(var(--pw) * 0.04) var(--glow), 0 0 calc(var(--pw) * 0.02) var(--glow);
+}
+/* Labels: layer names in "layers", side names in "sheet". */
+.anat-tag,
+.anat-side {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--plate-ink);
+  background: rgba(34, 26, 22, 0.86);
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  backface-visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+.anat-tag {
+  top: 6px;
+  left: 6px;
+  transform: translateZ(1px);
+}
+.anat-side {
+  bottom: 8%;
+  left: 50%;
+  transform: translateX(-50%) translateZ(3px);
+  white-space: normal;
+  width: max-content;
+  max-width: 90%;
+  text-align: center;
+}
+[data-stage='layers'] .anat-tag,
+[data-stage='sheet'] .anat-side {
+  opacity: 1;
+}
+.anat-under .anat-tag {
+  display: none;
+}
+
+.anat-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 0 20px 20px;
+  color: var(--plate-ink);
+}
+.anat-steps {
+  display: inline-flex;
+  padding: 4px;
+  gap: 2px;
+  border-radius: var(--radius-button);
+  background: rgba(233, 220, 203, 0.08);
+}
+.anat-steps button {
+  font: inherit;
+  font-size: 15px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.anat-steps button:hover {
+  background: rgba(233, 220, 203, 0.1);
+}
+.anat-steps button[aria-pressed='true'] {
+  background: var(--plate-ink);
+  color: var(--plate);
+}
+.anat-steps button:focus-visible {
+  outline: 2px solid var(--plate-ink);
+  outline-offset: 2px;
+}
+.anat-caption {
+  font-size: 15px;
+  opacity: 0.8;
+}
+
+/* One column: the demo sticks to the top and the text scrolls up under it. */
+@media (max-width: 1180px) {
+  section[data-chapter] > .scrolly-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'stack';
+  }
+  .beats,
+  .scrolly-demo {
+    grid-area: stack;
+  }
+  .scrolly-demo {
+    z-index: 2;
+    pointer-events: none;
+  }
+  .scrolly-pin {
+    top: 0;
+    padding-top: 16px;
+    background: var(--paper) var(--grain); /* same paper as the page, so it doesn't show as a box */
+    padding-bottom: 12px;
+    pointer-events: auto;
+  }
+  .anat-plate {
+    height: min(48svh, 520px);
+  }
+  /* A soft edge under the pinned demo, so text fades out instead of being cut. */
+  .scrolly-pin::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 28px;
+    background: linear-gradient(var(--paper), rgba(247, 238, 226, 0));
+    pointer-events: none;
+  }
+  section[data-chapter] > .scrolly-body {
+    gap: 0;
+  }
+  .beats {
+    max-width: var(--read-w);
+    padding-top: calc(min(48svh, 520px) + 24px);
+  }
+  .beat {
+    min-height: 55svh;
+    padding: 6svh 0;
+  }
+}
+@media (max-width: 900px) {
+  .scrolly-pin {
+    top: 56px; /* under the top bar */
+    padding-top: 8px;
+  }
+  .anat-plate {
+    height: 44svh;
+  }
+  .beats {
+    padding-top: calc(44svh + 24px);
+  }
+  .anat-controls {
+    padding: 0 12px 12px;
+  }
+  .anat-caption {
+    display: none; /* the buttons say where you are; space is short */
+  }
+}

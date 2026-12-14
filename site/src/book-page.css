@@ -1,0 +1,22 @@
+.back {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: #f3e7cf;
+  font-size: 16px;
+  text-decoration: none;
+  opacity: 0.8;
+}
+.back:hover,
+.back:focus-visible {
+  opacity: 1;
+  background: rgba(243, 231, 207, 0.08);
+}
+/* Same type as the recipe page. */
+body,
+.lil-gui {
+  font-family: 'Figtree Variable', system-ui, sans-serif;
+  --font-family: 'Figtree Variable', system-ui, sans-serif;
+}
